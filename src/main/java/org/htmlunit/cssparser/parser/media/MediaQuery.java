@@ -117,8 +117,11 @@ public class MediaQuery extends AbstractLocatable implements Serializable {
         }
         else if (isNot_) {
             sb.append("not ");
-            sb.append(getMedia());
-            hasMedia = true;
+            // 'not (condition)' has no media type
+            if (!implicitAll_) {
+                sb.append(getMedia());
+                hasMedia = true;
+            }
         }
         else {
             if (!implicitAll_) {

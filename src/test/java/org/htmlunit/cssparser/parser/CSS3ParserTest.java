@@ -152,6 +152,31 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * Pseudo-element names are ASCII case-insensitive.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorPseudoElementCaseInsensitive() throws Exception {
+        selectorType("h1:FIRST-LINE", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a:First-Letter", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a:BEFORE", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a:After", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+
+        selectorType("h1::FIRST-LINE", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a::First-Letter", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a::BEFORE", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+        selectorType("a::After", SelectorType.DESCENDANT_SELECTOR, SelectorType.ELEMENT_NODE_SELECTOR,
+                SelectorType.PSEUDO_ELEMENT_SELECTOR);
+    }
+
+    /**
      * @see <a href="http://www.w3.org/TR/CSS21/selector.html#lang">http://www.w3.org/TR/CSS21/selector.html#lang</a>
      * @throws Exception if any error occurs
      */
@@ -3897,6 +3922,44 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
         checkErrorSelector("input:before.styleClass", "Error in class selector. (Invalid token \"\". "
                 + "Was expecting one of: .)");
         checkErrorSelector("input:before#hash", "Error in hash. (Invalid token \"\". Was expecting one of: .)");
+    }
+
+    /**
+     * Pseudo-element names are case-insensitive; the 'pseudo element
+     * has to be the last' checks must work for any case.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void pseudoElementsErrorsCaseInsensitive() throws Exception {
+        checkErrorSelector("input:BEFORE:after", "Duplicate pseudo class \":after\" "
+                + "or pseudo class \":after\" not at end.");
+        checkErrorSelector("input::Before::AFTER", "Duplicate pseudo class \":AFTER\" "
+                + "or pseudo class \":AFTER\" not at end.");
+
+        checkErrorSelector("input:BEFORE.styleClass", "Error in class selector. (Invalid token \"\". "
+                + "Was expecting one of: .)");
+        checkErrorSelector("input::After.styleClass", "Error in class selector. (Invalid token \"\". "
+                + "Was expecting one of: .)");
+        checkErrorSelector("input:FIRST-LINE#hash", "Error in hash. (Invalid token \"\". Was expecting one of: .)");
+        checkErrorSelector("input::First-Letter[type='file']",
+                "Error in attribute selector. (Invalid token \"type\". Was expecting: <S>.)");
+    }
+
+    /**
+     * The original case of the pseudo-element name is preserved.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void pseudoElementUpperCase() throws Exception {
+        final String css = "h1::FIRST-LINE { color: red }\n"
+                + "p:Before { color: blue }";
+
+        final CSSStyleSheetImpl sheet = parse(css);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+
+        assertEquals(2, rules.getLength());
+        assertEquals("h1::FIRST-LINE { color: red; }", rules.getRules().get(0).getCssText());
+        assertEquals("p:Before { color: blue; }", rules.getRules().get(1).getCssText());
     }
 
     /**

@@ -102,6 +102,40 @@ public class HSLColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * CSS Color 4: in the modern (blank separated) syntax saturation and
+     * lightness can be plain numbers ("hsl(120 75 25)").
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void hslNumbers() throws Exception {
+        color("foreground: hsl(120 75 25)", "foreground: hsl(120 75 25)");
+        color("foreground: hsl(120deg 75 25)", "foreground: hsl(120deg 75 25)");
+        color("foreground: hsl(120 75.5 25.25)", "foreground: hsl(120 75.5 25.25)");
+        color("foreground: hsl(120 -75 -25)", "foreground: hsl(120 -75 -25)");
+
+        // numbers and percentages mixed
+        color("foreground: hsl(120 75% 25)", "foreground: hsl(120 75% 25)");
+        color("foreground: hsl(120 75 25%)", "foreground: hsl(120 75 25%)");
+
+        // with none
+        color("foreground: hsl(120 none 25)", "foreground: hsl(120 none 25)");
+        color("foreground: hsl(120 75 none)", "foreground: hsl(120 75 none)");
+
+        // with alpha
+        color("foreground: hsl(120 75 25 / 0.5)", "foreground: hsl(120 75 25 / 0.5)");
+        color("foreground: hsl(120 75 25 / 50%)", "foreground: hsl(120 75 25 / 50%)");
+        color("foreground: hsla(120 75 25 / 0.5)", "foreground: hsla(120 75 25 / 0.5)");
+
+        // relative syntax
+        color("foreground: hsl(from red h 75 25)", "foreground: hsl(from red h 75 25)");
+        color("foreground: hsl(from red 120 s 25 / 0.5)", "foreground: hsl(from red 120 s 25 / 0.5)");
+
+        // browsers require percentages in the legacy (comma) syntax; the parser
+        // is lenient here like it is for other syntax mixes (see hslVariousErrors)
+        color("foreground: hsl(120, 75, 25)", "foreground: hsl(120, 75, 25)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test
@@ -219,18 +253,18 @@ public class HSLColorParserTest extends AbstractCSSParserTest {
         color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, <NUMBER>, \"none\", \"from\", \"-\", \"+\", "
                 + "<ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(-none 20% 30%)");
-        color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10 -none 30%)");
-        color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10 20% -none)");
         color(1, "Error in expression. (Invalid token \"-none\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10 20% 30% / -none)");
 
         color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, <NUMBER>, \"none\", \"from\", \"-\", \"+\", <ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl()");
-        color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10)");
-        color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10 20%)");
 
         color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
@@ -238,9 +272,9 @@ public class HSLColorParserTest extends AbstractCSSParserTest {
         color(1, "Error in expression. (Invalid token \")\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10, 20%, 30%/)");
 
-        color(1, "Error in expression. (Invalid token \"20\". Was expecting one of: <S>, \"none\", \"-\", \"+\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \"20\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10, 20px, 30)");
-        color(1, "Error in expression. (Invalid token \"20\". Was expecting one of: <S>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
+        color(1, "Error in expression. (Invalid token \"20\". Was expecting one of: <S>, <NUMBER>, \"none\", \"-\", \"+\", \",\", <PERCENTAGE>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",
                 "foreground: hsl(10 20px 30)");
 
         color(1, "Error in expression. (Invalid token \"10\". Was expecting one of: <S>, <NUMBER>, \"none\", \"from\", \"-\", \"+\", <ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, <FUNCTION_CALC>, <FUNCTION_VAR>.)",

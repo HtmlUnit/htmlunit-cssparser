@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.htmlunit.cssparser.dom.AbstractCSSRuleImpl;
+import org.htmlunit.cssparser.dom.CSSFontFaceRuleImpl;
 import org.htmlunit.cssparser.dom.CSSMediaRuleImpl;
 import org.htmlunit.cssparser.dom.CSSRuleListImpl;
 import org.htmlunit.cssparser.dom.CSSStyleRuleImpl;
@@ -348,5 +349,193 @@ public class CSS3MediaTest extends AbstractCSSParserTest {
         assertTrue(rules.getRules().get(0) instanceof CSSMediaRuleImpl);
         assertTrue(rules.getRules().get(1) instanceof CSSStyleRuleImpl);
         assertEquals("p { color: blue; }", rules.getRules().get(1).getCssText());
+    }
+
+    /**
+     * {@code @font-face} is allowed inside {@code @media}.
+     * Before the fix the whole media rule was dropped and the nested
+     * style rule leaked out to the top level.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void fontFaceInsideMedia() throws Exception {
+        final String css =
+              "@media screen {\n"
+            + "  @font-face { font-family: Gentium; src: url(Gentium.woff) }\n"
+            + "  h1 { color: red }\n"
+            + "}\n"
+            + "p { color: blue }";
+
+        final CSSStyleSheetImpl sheet = parse(css);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        assertEquals(2, rules.getLength());
+
+        assertTrue(rules.getRules().get(0) instanceof CSSMediaRuleImpl);
+        final CSSMediaRuleImpl mediaRule = (CSSMediaRuleImpl) rules.getRules().get(0);
+        assertEquals("screen", mediaRule.getMediaList().getMediaText());
+
+        final CSSRuleListImpl innerRules = mediaRule.getCssRules();
+        assertEquals(2, innerRules.getLength());
+        assertTrue(innerRules.getRules().get(0) instanceof CSSFontFaceRuleImpl);
+        assertEquals("@font-face { font-family: Gentium; src: url(\"Gentium.woff\"); }",
+                innerRules.getRules().get(0).getCssText());
+        assertTrue(innerRules.getRules().get(1) instanceof CSSStyleRuleImpl);
+        assertEquals("h1 { color: red; }", innerRules.getRules().get(1).getCssText());
+
+        assertTrue(rules.getRules().get(1) instanceof CSSStyleRuleImpl);
+        assertEquals("p { color: blue; }", rules.getRules().get(1).getCssText());
+    }
+
+    /**
+     * An invalid {@code @font-face} inside {@code @media} must not
+     * break the media rule or the following rules.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void invalidFontFaceInsideMedia() throws Exception {
+        final String css =
+              "@media screen {\n"
+            + "  @font-face { font-family: Gentium; ) }\n"
+            + "  h1 { color: red }\n"
+            + "}\n"
+            + "p { color: blue }";
+
+        final CSSStyleSheetImpl sheet = parse(css, 1, 0, 1);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        assertEquals(2, rules.getLength());
+
+        final CSSMediaRuleImpl mediaRule = (CSSMediaRuleImpl) rules.getRules().get(0);
+        final CSSRuleListImpl innerRules = mediaRule.getCssRules();
+        assertEquals(2, innerRules.getLength());
+        assertEquals("@font-face { font-family: Gentium; }", innerRules.getRules().get(0).getCssText());
+        assertEquals("h1 { color: red; }", innerRules.getRules().get(1).getCssText());
+
+        assertEquals("p { color: blue; }", rules.getRules().get(1).getCssText());
+    }
+
+    /**
+     * Media Queries Level 4: {@code not} followed by a media condition
+     * without a media type.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notMediaCondition() throws Exception {
+        final String css = "@media not (color) { h1 { color: red } }";
+        final CSSStyleSheetImpl sheet = parse(css);
+        final AbstractCSSRuleImpl cssRule = sheet.getCssRules().getRules().get(0);
+        assertTrue(cssRule instanceof CSSMediaRuleImpl);
+
+        final MediaListImpl mediaList = ((CSSMediaRuleImpl) cssRule).getMediaList();
+        assertEquals("not (color)", mediaList.getMediaText());
+        assertEquals(1, mediaList.getLength());
+
+        final MediaQuery mq = mediaList.mediaQuery(0);
+        assertEquals("all", mq.getMedia());
+        assertEquals("not (color)", mq.toString());
+        assertTrue(mq.isNot());
+        assertFalse(mq.isOnly());
+        assertEquals(1, mq.getProperties().size());
+        assertEquals("color", mq.getProperties().get(0).toString());
+
+        assertEquals("@media not (color) {\n  h1 { color: red; }\n}", cssRule.getCssText());
+    }
+
+    /**
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notMediaConditionWithValue() throws Exception {
+        final MediaQueryList mediaList = parseMedia("not (max-width: 30em)", 0, 0, 0);
+        assertEquals(1, mediaList.getMediaQueries().size());
+
+        final MediaQuery mq = mediaList.getMediaQueries().get(0);
+        assertTrue(mq.isNot());
+        assertEquals("not (max-width: 30em)", mq.toString());
+        assertEquals("max-width: 30em", mq.getProperties().get(0).toString());
+    }
+
+    /**
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notMediaConditionWhitespace() throws Exception {
+        MediaQueryList mediaList = parseMedia("not   ( color )", 0, 0, 0);
+        assertEquals("not (color)", mediaList.getMediaQueries().get(0).toString());
+
+        mediaList = parseMedia("not\t(\ncolor\n)", 0, 0, 0);
+        assertEquals("not (color)", mediaList.getMediaQueries().get(0).toString());
+
+        // without whitespace 'not(' is a function token (like in browsers this
+        // is not the 'not' keyword)
+        parseMedia("not(color)", 1, 0, 0);
+    }
+
+    /**
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notMediaConditionInList() throws Exception {
+        final String css = "@media screen, not (hover), print and (color) { h1 { color: red } }";
+        final CSSStyleSheetImpl sheet = parse(css);
+        final CSSMediaRuleImpl mediaRule = (CSSMediaRuleImpl) sheet.getCssRules().getRules().get(0);
+
+        final MediaListImpl mediaList = mediaRule.getMediaList();
+        assertEquals("screen, not (hover), print and (color)", mediaList.getMediaText());
+        assertEquals(3, mediaList.getLength());
+
+        assertFalse(mediaList.mediaQuery(0).isNot());
+        assertTrue(mediaList.mediaQuery(1).isNot());
+        assertEquals("all", mediaList.mediaQuery(1).getMedia());
+        assertFalse(mediaList.mediaQuery(2).isNot());
+    }
+
+    /**
+     * The existing forms with a media type must still work.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notAndOnlyWithMediaTypeUnchanged() throws Exception {
+        MediaQueryList mediaList = parseMedia("not screen", 0, 0, 0);
+        MediaQuery mq = mediaList.getMediaQueries().get(0);
+        assertTrue(mq.isNot());
+        assertEquals("screen", mq.getMedia());
+        assertEquals("not screen", mq.toString());
+
+        mediaList = parseMedia("not screen and (color)", 0, 0, 0);
+        assertEquals("not screen and (color)", mediaList.getMediaQueries().get(0).toString());
+
+        mediaList = parseMedia("only screen and (color)", 0, 0, 0);
+        mq = mediaList.getMediaQueries().get(0);
+        assertTrue(mq.isOnly());
+        assertEquals("only screen and (color)", mq.toString());
+
+        mediaList = parseMedia("(color) and (hover)", 0, 0, 0);
+        mq = mediaList.getMediaQueries().get(0);
+        assertFalse(mq.isNot());
+        assertEquals("(color) and (hover)", mq.toString());
+    }
+
+    /**
+     * Per Media Queries Level 4 {@code not} negates exactly one condition;
+     * {@code not (a) and (b)} is invalid (it would have to be written as
+     * {@code not ((a) and (b))}).
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notMediaConditionFollowedByAndIsInvalid() throws Exception {
+        final String css = "@media not (color) and (hover) { h1 { color: red } }\n"
+                + "p { color: blue }";
+        final CSSStyleSheetImpl sheet = parse(css, 1, 0, 1);
+
+        // like for other junk after a valid media query (e.g. "@media screen foo {...}")
+        // an empty media rule may remain; the content of the block must not be applied
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        for (final AbstractCSSRuleImpl rule : rules.getRules()) {
+            if (rule instanceof CSSMediaRuleImpl) {
+                assertEquals(0, ((CSSMediaRuleImpl) rule).getCssRules().getLength());
+            }
+        }
+        final AbstractCSSRuleImpl last = rules.getRules().get(rules.getLength() - 1);
+        assertEquals("p { color: blue; }", last.getCssText());
     }
 }

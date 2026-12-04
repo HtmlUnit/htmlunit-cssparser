@@ -231,4 +231,37 @@ public class MediaQueryTest {
         final Property prop = mq.getProperties().get(0);
         assertEquals("max-width: 600px", prop.toString());
     }
+
+    /**
+     * 'not (condition)' has no media type; the implicit 'all'
+     * must not show up in the serialization.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notWithoutMediaType() throws Exception {
+        final MediaQuery mq = new MediaQuery(null, false, true);
+        assertEquals("all", mq.getMedia());
+        assertTrue(mq.isNot());
+
+        final CSSValueImpl value = new CSSValueImpl(null);
+        value.setCssText("600px");
+        mq.addMediaProperty(new Property("max-width", value, false));
+
+        assertEquals("not (max-width: 600px)", mq.toString());
+    }
+
+    /**
+     * An explicit 'all' is still serialized.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void notWithExplicitAll() throws Exception {
+        final MediaQuery mq = new MediaQuery("all", false, true);
+
+        final CSSValueImpl value = new CSSValueImpl(null);
+        value.setCssText("600px");
+        mq.addMediaProperty(new Property("max-width", value, false));
+
+        assertEquals("not all and (max-width: 600px)", mq.toString());
+    }
 }

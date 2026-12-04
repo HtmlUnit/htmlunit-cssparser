@@ -718,7 +718,8 @@ void mediaList(MediaQueryList ml) :
 
 //
 // media_query
-//   : [ONLY | NOT]? S* media_type S* [ AND S* expression ]*
+//   : NOT S* expression
+//   | [ONLY | NOT]? S* media_type S* [ AND S* expression ]*
 //   | expression [ AND S* expression ]*
 //   ;
 //
@@ -732,6 +733,18 @@ MediaQuery mediaQuery() :
 }
 {
   (
+    // not (condition) - 'not' negates exactly one condition, therefore no 'and' here
+    LOOKAHEAD( <NOT> ( <S> )* <LROUND> )
+    (
+      <NOT> ( <S> )*
+      p = mediaExpression()
+      {
+          mq = new MediaQuery(null, false, true);
+          mq.setLocator(createLocator(token));
+          mq.addMediaProperty(p);
+      }
+    )
+    |
     (
       (
         LOOKAHEAD(2)
@@ -813,7 +826,7 @@ void mediaRuleList() :
 {
 }
 {
-  ( ( styleRule() | mediaRule() | pageRule() | importRule(true) | unknownAtRule() ) ( <S> )* )+
+  ( ( styleRule() | mediaRule() | pageRule() | fontFaceRule() | importRule(true) | unknownAtRule() ) ( <S> )* )+
 }
 
 //
@@ -1429,10 +1442,10 @@ Object pseudo(boolean pseudoElementFound) :
             {
                 String s = unescape(t.image, false);
                 if (pseudoElementFound) { throw toCSSParseException("duplicatePseudo", new String[] { s }, locator); }
-                if ("first-line".equals(s)
-                    || "first-letter".equals(s)
-                    || "before".equals(s)
-                    || "after".equals(s))
+                if ("first-line".equalsIgnoreCase(s)
+                    || "first-letter".equalsIgnoreCase(s)
+                    || "before".equalsIgnoreCase(s)
+                    || "after".equalsIgnoreCase(s))
                 {
                     return new PseudoElementSelector(s, locator, doubleColon);
                 }
@@ -2417,9 +2430,9 @@ LexicalUnit hslColor(LexicalUnit prev) :
 
             next = colorComponentNumberAngleIdentCalcVar(next)
 
-            next = colorComponentPercentIdentCalcVar(next)
+            next = colorComponentNumberPercentIdentCalcVar(next)
         
-            next = colorComponentPercentIdentCalcVar(next)
+            next = colorComponentNumberPercentIdentCalcVar(next)
 
             (
                 (
@@ -2442,13 +2455,13 @@ LexicalUnit hslColor(LexicalUnit prev) :
                 ( <S> )*
             )?
         
-            next = colorComponentNonePercentCalcVar(next)
+            next = colorComponentNoneNumberPercentCalcVar(next)
             (
                 <COMMA> { next = LexicalUnitImpl.createComma(next); }
                 ( <S> )*
             )?
         
-            next = colorComponentNonePercentCalcVar(next)
+            next = colorComponentNoneNumberPercentCalcVar(next)
             (
                 (
                     (
@@ -2503,9 +2516,9 @@ LexicalUnit hwbColor(LexicalUnit prev) :
 
             next = colorComponentNumberAngleIdentCalcVar(next)
         
-            next = colorComponentPercentIdentCalcVar(next)
+            next = colorComponentNumberPercentIdentCalcVar(next)
         
-            next = colorComponentPercentIdentCalcVar(next)
+            next = colorComponentNumberPercentIdentCalcVar(next)
 
             (
                 (
@@ -2523,9 +2536,9 @@ LexicalUnit hwbColor(LexicalUnit prev) :
             param = colorComponentNoneNumberAngleCalcVar(null)
             { next = param; }
         
-            next = colorComponentNonePercentCalcVar(next)
+            next = colorComponentNoneNumberPercentCalcVar(next)
         
-            next = colorComponentNonePercentCalcVar(next)
+            next = colorComponentNoneNumberPercentCalcVar(next)
 
             (
                 (
@@ -2781,47 +2794,6 @@ LexicalUnit colorComponentNoneAngleCalcVar(LexicalUnit prev) :
     (
         <NONE> { next = LexicalUnitImpl.createNone(prev); }
         | next = angle(prev, op)
-
-        | next = calc(prev)
-        | next = var(prev)
-    )
-    ( <S> )*
-    { return next; }
-}
-
-
-// Helper: parse a single flexible color component (%, ident, calc, var)
-LexicalUnit colorComponentPercentIdentCalcVar(LexicalUnit prev) :
-{
-    Token t;
-    char op = ' ';
-    LexicalUnit next = null;
-}
-{
-    (op = unaryOperator() )?
-    (
-        next = percentage(prev, op)
-
-        | t = ident()         { next = LexicalUnitImpl.createIdent(prev, unescape(t.image, false)); }
-        | next = calc(prev)
-        | next = var(prev)
-    )
-    ( <S> )*
-    { return next; }
-}
-
-
-// Helper: parse a single flexible color component ('none', %, ident, calc, var)
-LexicalUnit colorComponentNonePercentCalcVar(LexicalUnit prev) :
-{
-    char op = ' ';
-    LexicalUnit next = null;
-}
-{
-    (op = unaryOperator() )?
-    (
-        <NONE> { next = LexicalUnitImpl.createNone(prev); }
-        | next = percentage(prev, op)
 
         | next = calc(prev)
         | next = var(prev)
