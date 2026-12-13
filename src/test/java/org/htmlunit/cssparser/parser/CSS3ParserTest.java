@@ -49,6 +49,7 @@ import org.htmlunit.cssparser.parser.condition.Condition.ConditionType;
 import org.htmlunit.cssparser.parser.condition.NotPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition.NthType;
+import org.htmlunit.cssparser.parser.condition.AttributeCondition;
 import org.htmlunit.cssparser.parser.condition.PrefixAttributeCondition;
 import org.htmlunit.cssparser.parser.condition.SubstringAttributeCondition;
 import org.htmlunit.cssparser.parser.condition.SuffixAttributeCondition;
@@ -3236,6 +3237,40 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
         rule = rules.getRules().get(3);
         value = ((CSSStyleRuleImpl) rule).getStyle().getPropertyCSSValue("background");
         assertEquals("linear-gradient(0 deg, blue, green 40%, red)", value.getCssText());
+    }
+
+    /**
+     * The value of an attribute condition is fully unescaped (quotes and backslashes),
+     * toString() escapes again.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapes() throws Exception {
+        // css text, expected value, expected toString
+        final String[][] tests = {
+            {"[name='a\"b']", "a\"b", "[name=\"a\\\"b\"]"},
+            {"[name='a\\'b']", "a'b", "[name=\"a'b\"]"},
+            {"[name='a\\'b\"c']", "a'b\"c", "[name=\"a'b\\\"c\"]"},
+            {"[name=\"a'b\\\"c\"]", "a'b\"c", "[name=\"a'b\\\"c\"]"},
+            {"[name='a\\\"b']", "a\"b", "[name=\"a\\\"b\"]"},
+            {"[name='a\\\\b']", "a\\b", "[name=\"a\\\\b\"]"},
+            {"[name=a\\\"b]", "a\"b", "[name=\"a\\\"b\"]"}
+        };
+
+        for (final String[] test : tests) {
+            final SelectorList selectors = createSelectors(test[0]);
+            final ElementSelector selector = (ElementSelector) selectors.get(0);
+            final AttributeCondition ac = (AttributeCondition) selector.getConditions().get(0);
+
+            assertEquals(test[1], ac.getValue(), test[0]);
+            assertEquals(test[2], ac.toString(), test[0]);
+
+            // round trip
+            final AttributeCondition ac2 = (AttributeCondition)
+                    ((ElementSelector) createSelectors(ac.toString()).get(0)).getConditions().get(0);
+            assertEquals(test[1], ac2.getValue(), test[0]);
+        }
     }
 
     /**

@@ -139,4 +139,15 @@ public class AttributeConditionTest {
 
         assertEquals("[test=\"value\" s]", ac.toString());
     }
+
+    /**
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValue() throws Exception {
+        final AttributeCondition ac = new AttributeCondition("test", "a'b\"c\\d", null);
+        assertEquals("a'b\"c\\d", ac.getValue());
+
+        assertEquals("[test=\"a'b\\\"c\\\\d\"]", ac.toString());
+    }
 }

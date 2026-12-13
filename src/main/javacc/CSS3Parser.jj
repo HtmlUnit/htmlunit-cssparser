@@ -1361,9 +1361,9 @@ Condition attrib(boolean pseudoElementFound) :
             ( <S> )*
             (
                 (
-                    t = ident() { value = unescape(t.image, false); }
+                    t = ident() { value = unescape(t.image, true); }
                     |
-                    t = <STRING> { value = unescape(t.image, false); }
+                    t = <STRING> { value = unescape(t.image, true); }
                 )
 
                 ( <S> )*

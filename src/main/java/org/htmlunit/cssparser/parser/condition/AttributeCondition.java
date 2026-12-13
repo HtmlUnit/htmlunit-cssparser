@@ -98,7 +98,8 @@ public class AttributeCondition extends AbstractLocatable implements Condition, 
 
         final String value = getValue();
         if (value != null) {
-            return "[" + getLocalName() + getOperator() + "\"" + value + "\"" + insensitive + "]";
+            final String escaped = value.replace("\\", "\\\\").replace("\"", "\\\"");
+            return "[" + getLocalName() + getOperator() + "\"" + escaped + "\"" + insensitive + "]";
         }
         return "[" + getLocalName() + "" + insensitive + "]";
     }
