@@ -3274,6 +3274,221 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * All attribute operators unescape the value; toString() escapes again.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapesOperators() throws Exception {
+        final String[] operators = {"=", "~=", "|=", "^=", "$=", "*="};
+        for (final String op : operators) {
+            final String css = "[name" + op + "'a\\\"b\\\\c\\'d']";
+            final AttributeCondition ac = attributeCondition(css);
+
+            assertEquals("a\"b\\c'd", ac.getValue(), css);
+            assertEquals("[name" + op + "\"a\\\"b\\\\c'd\"]", ac.toString(), css);
+            assertEquals("a\"b\\c'd", attributeCondition(ac.toString()).getValue(), css);
+        }
+    }
+
+    /**
+     * Hex escapes in the value of an attribute condition.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionHexEscapes() throws Exception {
+        // css text, expected value, expected toString
+        final String[][] tests = {
+            {"[name='a\\22 b']", "a\"b", "[name=\"a\\\"b\"]"},
+            {"[name='a\\000022b']", "a\"b", "[name=\"a\\\"b\"]"},
+            {"[name='a\\27 b']", "a'b", "[name=\"a'b\"]"},
+            {"[name='a\\5c b']", "a\\b", "[name=\"a\\\\b\"]"},
+            {"[name='a\\5C b']", "a\\b", "[name=\"a\\\\b\"]"},
+            {"[name='\\41']", "A", "[name=\"A\"]"},
+            {"[name='\\41 \\42']", "AB", "[name=\"AB\"]"},
+            // the space after a hex escape is part of the escape, a second one not
+            {"[name='\\41  B']", "A B", "[name=\"A B\"]"},
+            {"[name=a\\22 b]", "a\"b", "[name=\"a\\\"b\"]"},
+            // zero is replaced by U+FFFD
+            {"[name='a\\0 b']", "a\uFFFDb", "[name=\"a\uFFFDb\"]"}
+        };
+
+        for (final String[] test : tests) {
+            final AttributeCondition ac = attributeCondition(test[0]);
+            assertEquals(test[1], ac.getValue(), test[0]);
+            assertEquals(test[2], ac.toString(), test[0]);
+            assertEquals(test[1], attributeCondition(ac.toString()).getValue(), test[0]);
+        }
+    }
+
+    /**
+     * Escapes of other characters in the value of an attribute condition;
+     * the backslash is removed.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionCharEscapes() throws Exception {
+        // css text, expected value
+        final String[][] tests = {
+            // 'b' is a hex digit (U+000B), 't' is not
+            {"[name='a\\b']", "a\u000b"},
+            {"[name='a\\tb']", "atb"},
+            {"[name='a\\]b']", "a]b"},
+            {"[name=a\\]b]", "a]b"},
+            {"[name='a\\ b']", "a b"},
+            {"[name=a\\ b]", "a b"},
+            {"[name='\\\\']", "\\"},
+            {"[name='\\\"']", "\""},
+            {"[name='\\'']", "'"},
+            {"[name=\"\\'\"]", "'"},
+            {"[name='\\\\\\\\']", "\\\\"},
+            {"[name='\\\\\\\"']", "\\\""}
+        };
+
+        for (final String[] test : tests) {
+            final AttributeCondition ac = attributeCondition(test[0]);
+            assertEquals(test[1], ac.getValue(), test[0]);
+            assertEquals(test[1], attributeCondition(ac.toString()).getValue(), test[0]);
+        }
+    }
+
+    /**
+     * An escaped newline inside of a string value is removed.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapedNewline() throws Exception {
+        assertEquals("ab", attributeCondition("[name='a\\\nb']").getValue());
+        assertEquals("ab", attributeCondition("[name='a\\\r\nb']").getValue());
+        assertEquals("ab", attributeCondition("[name=\"a\\\fb\"]").getValue());
+    }
+
+    /**
+     * Quotes of the other kind are not escaped in a string value.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionOtherQuotes() throws Exception {
+        AttributeCondition ac = attributeCondition("[name='a\"b']");
+        assertEquals("a\"b", ac.getValue());
+        assertEquals("[name=\"a\\\"b\"]", ac.toString());
+
+        ac = attributeCondition("[name=\"a'b\"]");
+        assertEquals("a'b", ac.getValue());
+        assertEquals("[name=\"a'b\"]", ac.toString());
+
+        ac = attributeCondition("[name='\"\"']");
+        assertEquals("\"\"", ac.getValue());
+        assertEquals("[name=\"\\\"\\\"\"]", ac.toString());
+    }
+
+    /**
+     * The case sensitivity flag together with escapes.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapesCaseFlag() throws Exception {
+        AttributeCondition ac = attributeCondition("[name='a\\\"b' i]");
+        assertEquals("a\"b", ac.getValue());
+        assertTrue(ac.isCaseInSensitive());
+        assertEquals("[name=\"a\\\"b\" i]", ac.toString());
+
+        ac = attributeCondition("[name=\"a\\\\b\" s]");
+        assertEquals("a\\b", ac.getValue());
+        assertFalse(ac.isCaseInSensitive());
+        assertEquals("[name=\"a\\\\b\" s]", ac.toString());
+
+        ac = attributeCondition(ac.toString());
+        assertEquals("a\\b", ac.getValue());
+        assertFalse(ac.isCaseInSensitive());
+    }
+
+    /**
+     * Empty values and values without escapes are not changed.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionNoEscapes() throws Exception {
+        AttributeCondition ac = attributeCondition("[name='']");
+        assertEquals("", ac.getValue());
+        assertEquals("[name=\"\"]", ac.toString());
+
+        ac = attributeCondition("[name=\"\"]");
+        assertEquals("", ac.getValue());
+        assertEquals("[name=\"\"]", ac.toString());
+
+        ac = attributeCondition("[name='a b/c:d']");
+        assertEquals("a b/c:d", ac.getValue());
+        assertEquals("[name=\"a b/c:d\"]", ac.toString());
+
+        ac = attributeCondition("[name=abc]");
+        assertEquals("abc", ac.getValue());
+        assertEquals("[name=\"abc\"]", ac.toString());
+    }
+
+    /**
+     * The serialization of complex selectors and selector lists with escaped attribute values;
+     * the serialized selectors can be parsed again.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapesComplexSelectors() throws Exception {
+        // css text, expected toString
+        final String[][] tests = {
+            {"div[name='a\\\"b'] > p[title='x\\\\y']", "div[name=\"a\\\"b\"] > p[title=\"x\\\\y\"]"},
+            {"div[name='a\\\"b'] p", "div[name=\"a\\\"b\"] p"},
+            {"[a='\\\"'] + [b='\\\\']", "*[a=\"\\\"\"] + *[b=\"\\\\\"]"},
+            {"[a='\\\"'] ~ [b='\\\\']", "*[a=\"\\\"\"] ~ *[b=\"\\\\\"]"},
+            {":not([name='a\\\"b'])", "*:not(*[name=\"a\\\"b\"])"},
+            {":is([name='a\\\"b'], [id=\"c\\\\d\"])", "*:is(*[name=\"a\\\"b\"], *[id=\"c\\\\d\"])"},
+            {"input[name='a\\\"b'][value=\"x'y\"]", "input[name=\"a\\\"b\"][value=\"x'y\"]"}
+        };
+
+        for (final String[] test : tests) {
+            final SelectorList selectors = parseSelectors(test[0], 0, 0, 0);
+            assertEquals(1, selectors.size(), test[0]);
+            assertEquals(test[1], selectors.get(0).toString(), test[0]);
+
+            final SelectorList again = parseSelectors(selectors.get(0).toString(), 0, 0, 0);
+            assertEquals(test[1], again.get(0).toString(), test[0]);
+        }
+
+        final SelectorList selectors = parseSelectors("[name='a\\\"b'], [id=\"c\\\\d\"]", 0, 0, 0);
+        assertEquals(2, selectors.size());
+        assertEquals("*[name=\"a\\\"b\"]", selectors.get(0).toString());
+        assertEquals("*[id=\"c\\\\d\"]", selectors.get(1).toString());
+    }
+
+    /**
+     * The escaped selector inside of a style rule; string values of properties are not affected.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void attributeConditionEscapesInRule() throws Exception {
+        final CSSStyleSheetImpl sheet = parse("[title='a\\\"b\\\\c'] { content: 'x\\\"y' }", 0, 0, 0);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        assertEquals(1, rules.getLength());
+
+        final CSSStyleRuleImpl rule = (CSSStyleRuleImpl) rules.getRules().get(0);
+        assertEquals("*[title=\"a\\\"b\\\\c\"]", rule.getSelectorText());
+        assertEquals("*[title=\"a\\\"b\\\\c\"] { content: \"x\\\"y\"; }", rule.getCssText());
+    }
+
+    private AttributeCondition attributeCondition(final String css) throws Exception {
+        final SelectorList selectors = parseSelectors(css, 0, 0, 0);
+        final ElementSelector selector = (ElementSelector) selectors.get(0);
+        return (AttributeCondition) selector.getConditions().get(0);
+    }
+
+    /**
      * @throws Exception if any error occurs
      */
     @Test

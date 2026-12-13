@@ -139,4 +139,31 @@ public class PrefixAttributeConditionTest {
 
         assertEquals("[test^=\"value\" s]", ac.toString());
     }
+
+    /**
+     * Quotes and backslashes are escaped by toString().
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValue() throws Exception {
+        final PrefixAttributeCondition ac = new PrefixAttributeCondition("test", "a'b\"c\\d", null);
+        assertEquals(ConditionType.PREFIX_ATTRIBUTE_CONDITION, ac.getConditionType());
+        assertEquals("a'b\"c\\d", ac.getValue());
+
+        assertEquals("[test^=\"a'b\\\"c\\\\d\"]", ac.toString());
+    }
+
+    /**
+     * Quotes and backslashes are escaped by toString(), also with the case flag.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValueCaseInsensitive() throws Exception {
+        final PrefixAttributeCondition ac = new PrefixAttributeCondition("test", "\\\"", true);
+        assertEquals("\\\"", ac.getValue());
+
+        assertEquals("[test^=\"\\\\\\\"\" i]", ac.toString());
+    }
 }

@@ -139,4 +139,31 @@ public class OneOfAttributeConditionTest {
 
         assertEquals("[test~=\"value\" s]", ac.toString());
     }
+
+    /**
+     * Quotes and backslashes are escaped by toString().
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValue() throws Exception {
+        final OneOfAttributeCondition ac = new OneOfAttributeCondition("test", "a'b\"c\\d", null);
+        assertEquals(ConditionType.ONE_OF_ATTRIBUTE_CONDITION, ac.getConditionType());
+        assertEquals("a'b\"c\\d", ac.getValue());
+
+        assertEquals("[test~=\"a'b\\\"c\\\\d\"]", ac.toString());
+    }
+
+    /**
+     * Quotes and backslashes are escaped by toString(), also with the case flag.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValueCaseInsensitive() throws Exception {
+        final OneOfAttributeCondition ac = new OneOfAttributeCondition("test", "\\\"", true);
+        assertEquals("\\\"", ac.getValue());
+
+        assertEquals("[test~=\"\\\\\\\"\" i]", ac.toString());
+    }
 }

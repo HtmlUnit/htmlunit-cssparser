@@ -150,4 +150,40 @@ public class AttributeConditionTest {
 
         assertEquals("[test=\"a'b\\\"c\\\\d\"]", ac.toString());
     }
+
+    /**
+     * Only backslashes and double quotes are escaped by toString().
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void onlyQuoteAndBackslashEscaped() throws Exception {
+        AttributeCondition ac = new AttributeCondition("test", "\\", null);
+        assertEquals("[test=\"\\\\\"]", ac.toString());
+
+        ac = new AttributeCondition("test", "\"", null);
+        assertEquals("[test=\"\\\"\"]", ac.toString());
+
+        ac = new AttributeCondition("test", "\\\"", null);
+        assertEquals("[test=\"\\\\\\\"\"]", ac.toString());
+
+        ac = new AttributeCondition("test", "'", null);
+        assertEquals("[test=\"'\"]", ac.toString());
+
+        ac = new AttributeCondition("test", "a]b", null);
+        assertEquals("[test=\"a]b\"]", ac.toString());
+    }
+
+    /**
+     * Quotes and backslashes are escaped by toString(), also with the case flag.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withQuoteAndBackslashInValueCaseInsensitive() throws Exception {
+        final AttributeCondition ac = new AttributeCondition("test", "a\"b\\", true);
+        assertEquals("a\"b\\", ac.getValue());
+
+        assertEquals("[test=\"a\\\"b\\\\\" i]", ac.toString());
+    }
 }
