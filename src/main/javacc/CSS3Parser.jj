@@ -1281,7 +1281,7 @@ Condition _class(boolean pseudoElementFound) :
         t = ident()
         {
             if (pseudoElementFound) { throw pe; }
-            return new ClassCondition(unescape(t.image, false), locator);
+            return new ClassCondition(unescape(t.image, true), locator);
         }
     }
     catch (ParseException e)
@@ -1701,7 +1701,7 @@ Condition hash(boolean pseudoElementFound) :
         t = <HASH>
         {
             if (pseudoElementFound) { throw pe; }
-            return new IdCondition(unescape(t.image.substring(1), false), createLocator(t));
+            return new IdCondition(unescape(t.image.substring(1), true), createLocator(t));
         }
     }
     catch (ParseException e)

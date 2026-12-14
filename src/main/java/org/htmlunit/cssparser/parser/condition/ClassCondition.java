@@ -61,7 +61,7 @@ public class ClassCondition extends AbstractLocatable implements Condition, Seri
     public String toString() {
         final String value = getValue();
         if (value != null) {
-            return "." + value;
+            return "." + value.replace("\\", "\\\\").replace("\"", "\\\"");
         }
         return ".";
     }

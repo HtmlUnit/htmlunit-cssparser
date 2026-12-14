@@ -44,12 +44,14 @@ import org.htmlunit.cssparser.dom.CSSValueImpl.CSSValueType;
 import org.htmlunit.cssparser.dom.MediaListImpl;
 import org.htmlunit.cssparser.dom.Property;
 import org.htmlunit.cssparser.parser.LexicalUnit.LexicalUnitType;
+import org.htmlunit.cssparser.parser.condition.AttributeCondition;
+import org.htmlunit.cssparser.parser.condition.ClassCondition;
 import org.htmlunit.cssparser.parser.condition.Condition;
 import org.htmlunit.cssparser.parser.condition.Condition.ConditionType;
+import org.htmlunit.cssparser.parser.condition.IdCondition;
 import org.htmlunit.cssparser.parser.condition.NotPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition.NthType;
-import org.htmlunit.cssparser.parser.condition.AttributeCondition;
 import org.htmlunit.cssparser.parser.condition.PrefixAttributeCondition;
 import org.htmlunit.cssparser.parser.condition.SubstringAttributeCondition;
 import org.htmlunit.cssparser.parser.condition.SuffixAttributeCondition;
@@ -3480,6 +3482,71 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
         final CSSStyleRuleImpl rule = (CSSStyleRuleImpl) rules.getRules().get(0);
         assertEquals("*[title=\"a\\\"b\\\\c\"]", rule.getSelectorText());
         assertEquals("*[title=\"a\\\"b\\\\c\"] { content: \"x\\\"y\"; }", rule.getCssText());
+    }
+
+    /**
+     * The value of an id condition is fully unescaped (e.g. the result of
+     * CSS.escape()); toString() escapes backslashes and double quotes again.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void idConditionEscapes() throws Exception {
+        // css text, expected value, expected toString
+        final String[][] tests = {
+            {"#d1\\\"", "d1\"", "#d1\\\""},
+            {"#a\\\"b", "a\"b", "#a\\\"b"},
+            {"#a\\\\b", "a\\b", "#a\\\\b"},
+            {"#a\\'b", "a'b", "#a'b"},
+            {"#a\\:b", "a:b", "#a:b"},
+            {"#a\\22 b", "a\"b", "#a\\\"b"},
+            {"#\\31 23", "123", "#123"}
+        };
+
+        for (final String[] test : tests) {
+            final IdCondition condition = (IdCondition) firstCondition(test[0]);
+            assertEquals(test[1], condition.getValue(), test[0]);
+            assertEquals(test[2], condition.toString(), test[0]);
+        }
+
+        // round trip
+        final IdCondition condition = (IdCondition) firstCondition("#a\\\"b\\\\c");
+        assertEquals("a\"b\\c", ((IdCondition) firstCondition(condition.toString())).getValue());
+    }
+
+    /**
+     * The value of a class condition is fully unescaped (e.g. the result of
+     * CSS.escape()); toString() escapes backslashes and double quotes again.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void classConditionEscapes() throws Exception {
+        // css text, expected value, expected toString
+        final String[][] tests = {
+            {".c1\\\"", "c1\"", ".c1\\\""},
+            {".a\\\"b", "a\"b", ".a\\\"b"},
+            {".a\\\\b", "a\\b", ".a\\\\b"},
+            {".a\\'b", "a'b", ".a'b"},
+            {".a\\:b", "a:b", ".a:b"},
+            {".a\\22 b", "a\"b", ".a\\\"b"}
+        };
+
+        for (final String[] test : tests) {
+            final ClassCondition condition = (ClassCondition) firstCondition(test[0]);
+            assertEquals(test[1], condition.getValue(), test[0]);
+            assertEquals(test[2], condition.toString(), test[0]);
+        }
+
+        // round trip
+        final ClassCondition condition = (ClassCondition) firstCondition(".a\\\"b\\\\c");
+        assertEquals("a\"b\\c", ((ClassCondition) firstCondition(condition.toString())).getValue());
+    }
+
+    private Condition firstCondition(final String css) throws Exception {
+        final SelectorList selectors = parseSelectors(css, 0, 0, 0);
+        final ElementSelector selector = (ElementSelector) selectors.get(0);
+        return selector.getConditions().get(0);
     }
 
     private AttributeCondition attributeCondition(final String css) throws Exception {
