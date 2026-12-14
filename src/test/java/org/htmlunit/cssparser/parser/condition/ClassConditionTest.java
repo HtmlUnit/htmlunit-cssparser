@@ -60,4 +60,19 @@ public class ClassConditionTest {
 
         assertEquals(".value", c.toString());
     }
+
+    /**
+     * The value is serialized as css identifier.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withValueToEscape() throws Exception {
+        assertEquals(".a\\:b", new ClassCondition("a:b", null).toString());
+        assertEquals(".a\\ b", new ClassCondition("a b", null).toString());
+        assertEquals(".a\\\"b", new ClassCondition("a\"b", null).toString());
+        assertEquals(".a\\\\b", new ClassCondition("a\\b", null).toString());
+        assertEquals(".\\31 23", new ClassCondition("123", null).toString());
+        assertEquals(".\\-", new ClassCondition("-", null).toString());
+        assertEquals(".-\\31 x", new ClassCondition("-1x", null).toString());
+    }
 }

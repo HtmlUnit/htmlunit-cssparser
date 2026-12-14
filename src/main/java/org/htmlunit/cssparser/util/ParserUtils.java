@@ -115,4 +115,63 @@ public final class ParserUtils {
         return s1;
     }
 
+    /**
+     * Serializes the given string as css identifier, escaping all
+     * characters that are not allowed in an identifier (like the
+     * 'serialize an identifier' algorithm of the CSSOM spec and CSS.escape()).
+     *
+     * @param ident the identifier
+     * @return the serialized identifier
+     */
+    public static String serializeIdentifier(final String ident) {
+        if (ident == null) {
+            return null;
+        }
+
+        final int length = ident.length();
+        StringBuilder buf = null;
+        for (int i = 0; i < length; i++) {
+            final char c = ident.charAt(i);
+
+            final String escaped;
+            if (c == 0) {
+                escaped = "�";
+            }
+            else if ((c >= 0x01 && c <= 0x1F) || c == 0x7F
+                    || (i == 0 && c >= '0' && c <= '9')
+                    || (i == 1 && c >= '0' && c <= '9' && ident.charAt(0) == '-')) {
+                escaped = "\\" + Integer.toHexString(c) + " ";
+            }
+            else if (i == 0 && c == '-' && length == 1) {
+                escaped = "\\-";
+            }
+            else if (c >= 0x80 || c == '-' || c == '_'
+                    || (c >= '0' && c <= '9')
+                    || (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')) {
+                escaped = null;
+            }
+            else {
+                escaped = "\\" + c;
+            }
+
+            if (escaped == null) {
+                if (buf != null) {
+                    buf.append(c);
+                }
+            }
+            else {
+                if (buf == null) {
+                    buf = new StringBuilder(length + 8);
+                    buf.append(ident, 0, i);
+                }
+                buf.append(escaped);
+            }
+        }
+
+        if (buf == null) {
+            return ident;
+        }
+        return buf.toString();
+    }
 }

@@ -31,6 +31,7 @@ import org.htmlunit.cssparser.dom.CSSValueImpl;
 import org.htmlunit.cssparser.dom.Property;
 import org.htmlunit.cssparser.parser.javacc.CSS3Parser;
 import org.htmlunit.cssparser.parser.media.MediaQueryList;
+import org.htmlunit.cssparser.parser.selector.ElementSelector;
 import org.htmlunit.cssparser.parser.selector.SelectorList;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,14 @@ public class CSSOMParserTest {
     public void parseSelectorsEscapedChars() throws Exception {
         final SelectorList sl = new CSSOMParser().parseSelectors("#id\\:withColon");
 
-        assertEquals("*#id:withColon", sl.get(0).toString());
+        assertEquals("*#id\\:withColon", sl.get(0).toString());
+        assertEquals("id:withColon", ((ElementSelector) sl.get(0)).getConditions().get(0).getValue());
+
+        // the serialized selector is still an id selector (and not an id plus a pseudo class)
+        final SelectorList reparsed = new CSSOMParser().parseSelectors(sl.get(0).toString());
+        final ElementSelector selector = (ElementSelector) reparsed.get(0);
+        assertEquals(1, selector.getConditions().size());
+        assertEquals("id:withColon", selector.getConditions().get(0).getValue());
     }
 
     /**

@@ -15,6 +15,8 @@
 package org.htmlunit.cssparser.parser.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.htmlunit.cssparser.util.ParserUtils;
 import org.junit.jupiter.api.Test;
@@ -52,5 +54,55 @@ public class ParserUtilsTest {
         assertEquals("test", ParserUtils.trimUrl(new StringBuilder("url(\"test\")")));
 
         assertEquals("test", ParserUtils.trimUrl(new StringBuilder("url(   test \t )")));
+    }
+    /**
+     * Expected values are the results of CSS.escape() in the browsers.
+     */
+    @Test
+    public void serializeIdentifier() {
+        assertNull(ParserUtils.serializeIdentifier(null));
+        assertEquals("", ParserUtils.serializeIdentifier(""));
+
+        // nothing to escape - no new string
+        final String ident = "abc-DEF_123";
+        assertSame(ident, ParserUtils.serializeIdentifier(ident));
+        assertEquals("--", ParserUtils.serializeIdentifier("--"));
+        assertEquals("-a", ParserUtils.serializeIdentifier("-a"));
+        assertEquals("_1", ParserUtils.serializeIdentifier("_1"));
+        assertEquals("é中😀", ParserUtils.serializeIdentifier("é中😀"));
+
+        // special chars
+        assertEquals("a\\ b", ParserUtils.serializeIdentifier("a b"));
+        assertEquals("a\\:b", ParserUtils.serializeIdentifier("a:b"));
+        assertEquals("a\\.b", ParserUtils.serializeIdentifier("a.b"));
+        assertEquals("a\\#b", ParserUtils.serializeIdentifier("a#b"));
+        assertEquals("a\\/b", ParserUtils.serializeIdentifier("a/b"));
+        assertEquals("a\\\"b", ParserUtils.serializeIdentifier("a\"b"));
+        assertEquals("a\\'b", ParserUtils.serializeIdentifier("a'b"));
+        assertEquals("a\\\\b", ParserUtils.serializeIdentifier("a\\b"));
+        assertEquals("\\[a\\]", ParserUtils.serializeIdentifier("[a]"));
+        assertEquals("\\(\\)\\{\\}\\,\\>\\+\\~\\*\\|\\=\\!\\@\\$\\%\\^\\&\\;\\`\\?\\<",
+                ParserUtils.serializeIdentifier("(){},>+~*|=!@$%^&;`?<"));
+
+        // digits at the start
+        assertEquals("\\31 23", ParserUtils.serializeIdentifier("123"));
+        assertEquals("\\30 ", ParserUtils.serializeIdentifier("0"));
+        assertEquals("-\\31 x", ParserUtils.serializeIdentifier("-1x"));
+        assertEquals("--1x", ParserUtils.serializeIdentifier("--1x"));
+        assertEquals("_1x", ParserUtils.serializeIdentifier("_1x"));
+        assertEquals("a1", ParserUtils.serializeIdentifier("a1"));
+
+        // single dash
+        assertEquals("\\-", ParserUtils.serializeIdentifier("-"));
+
+        // control chars
+        assertEquals("�", ParserUtils.serializeIdentifier("\u0000"));
+        assertEquals("a�b", ParserUtils.serializeIdentifier("a\u0000b"));
+        assertEquals("\\1 ", ParserUtils.serializeIdentifier("\u0001"));
+        assertEquals("a\\9 b", ParserUtils.serializeIdentifier("a\tb"));
+        assertEquals("a\\a b", ParserUtils.serializeIdentifier("a\nb"));
+        assertEquals("\\1f ", ParserUtils.serializeIdentifier("\u001f"));
+        assertEquals("\\7f ", ParserUtils.serializeIdentifier("\u007f"));
+        assertEquals("\u0080", ParserUtils.serializeIdentifier("\u0080"));
     }
 }

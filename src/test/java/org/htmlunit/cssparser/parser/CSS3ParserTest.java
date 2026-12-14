@@ -3486,7 +3486,8 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
     /**
      * The value of an id condition is fully unescaped (e.g. the result of
-     * CSS.escape()); toString() escapes backslashes and double quotes again.
+     * CSS.escape()); toString() serializes the value as identifier again
+     * (like the 'serialize an identifier' algorithm of the CSSOM spec).
      *
      * @throws Exception if any error occurs
      */
@@ -3497,26 +3498,37 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
             {"#d1\\\"", "d1\"", "#d1\\\""},
             {"#a\\\"b", "a\"b", "#a\\\"b"},
             {"#a\\\\b", "a\\b", "#a\\\\b"},
-            {"#a\\'b", "a'b", "#a'b"},
-            {"#a\\:b", "a:b", "#a:b"},
+            {"#a\\'b", "a'b", "#a\\'b"},
+            {"#a\\:b", "a:b", "#a\\:b"},
             {"#a\\22 b", "a\"b", "#a\\\"b"},
-            {"#\\31 23", "123", "#123"}
+            {"#\\31 23", "123", "#\\31 23"},
+            {"#a\\.b", "a.b", "#a\\.b"},
+            {"#a\\ b", "a b", "#a\\ b"},
+            {"#a\\#b", "a#b", "#a\\#b"},
+            {"#a\\(b", "a(b", "#a\\(b"},
+            {"#a\\[b\\]", "a[b]", "#a\\[b\\]"},
+            {"#a\\,b", "a,b", "#a\\,b"},
+            {"#a\\>b", "a>b", "#a\\>b"},
+            {"#-\\31 x", "-1x", "#-\\31 x"},
+            {"#a\\e9 b", "aéb", "#aéb"},
+            {"#a-b_c", "a-b_c", "#a-b_c"}
         };
 
         for (final String[] test : tests) {
             final IdCondition condition = (IdCondition) firstCondition(test[0]);
             assertEquals(test[1], condition.getValue(), test[0]);
             assertEquals(test[2], condition.toString(), test[0]);
-        }
 
-        // round trip
-        final IdCondition condition = (IdCondition) firstCondition("#a\\\"b\\\\c");
-        assertEquals("a\"b\\c", ((IdCondition) firstCondition(condition.toString())).getValue());
+            // round trip
+            final IdCondition reparsed = (IdCondition) firstCondition(condition.toString());
+            assertEquals(test[1], reparsed.getValue(), test[0]);
+        }
     }
 
     /**
      * The value of a class condition is fully unescaped (e.g. the result of
-     * CSS.escape()); toString() escapes backslashes and double quotes again.
+     * CSS.escape()); toString() serializes the value as identifier again
+     * (like the 'serialize an identifier' algorithm of the CSSOM spec).
      *
      * @throws Exception if any error occurs
      */
@@ -3527,20 +3539,68 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
             {".c1\\\"", "c1\"", ".c1\\\""},
             {".a\\\"b", "a\"b", ".a\\\"b"},
             {".a\\\\b", "a\\b", ".a\\\\b"},
-            {".a\\'b", "a'b", ".a'b"},
-            {".a\\:b", "a:b", ".a:b"},
-            {".a\\22 b", "a\"b", ".a\\\"b"}
+            {".a\\'b", "a'b", ".a\\'b"},
+            {".a\\:b", "a:b", ".a\\:b"},
+            {".a\\22 b", "a\"b", ".a\\\"b"},
+            {".\\31 23", "123", ".\\31 23"},
+            {".a\\.b", "a.b", ".a\\.b"},
+            {".a\\ b", "a b", ".a\\ b"},
+            {".a\\#b", "a#b", ".a\\#b"},
+            {".a\\(b", "a(b", ".a\\(b"},
+            {".a\\[b\\]", "a[b]", ".a\\[b\\]"},
+            {".a\\,b", "a,b", ".a\\,b"},
+            {".a\\>b", "a>b", ".a\\>b"},
+            {".-\\31 x", "-1x", ".-\\31 x"},
+            {".a\\e9 b", "aéb", ".aéb"},
+            {".a-b_c", "a-b_c", ".a-b_c"},
+
+            // utility classes (e.g. Tailwind CSS)
+            {".md\\:flex", "md:flex", ".md\\:flex"},
+            {".w-1\\/2", "w-1/2", ".w-1\\/2"},
+            {".hover\\:bg-red-500", "hover:bg-red-500", ".hover\\:bg-red-500"},
+            {".\\[mask-type\\:luminance\\]", "[mask-type:luminance]", ".\\[mask-type\\:luminance\\]"},
+            {".p-0\\.5", "p-0.5", ".p-0\\.5"}
         };
 
         for (final String[] test : tests) {
             final ClassCondition condition = (ClassCondition) firstCondition(test[0]);
             assertEquals(test[1], condition.getValue(), test[0]);
             assertEquals(test[2], condition.toString(), test[0]);
+
+            // round trip
+            final ClassCondition reparsed = (ClassCondition) firstCondition(condition.toString());
+            assertEquals(test[1], reparsed.getValue(), test[0]);
         }
+    }
+
+    /**
+     * The selector text of a rule has to be parsable again and has to
+     * produce the same selector.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void idAndClassConditionEscapesInRule() throws Exception {
+        final CSSStyleSheetImpl sheet = parse(
+                ".md\\:flex:hover, #a\\.b > .c\\ d, .\\31 0 { color: red }", 0, 0, 0);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        assertEquals(1, rules.getLength());
+
+        final CSSStyleRuleImpl rule = (CSSStyleRuleImpl) rules.getRules().get(0);
+        final String selectorText = rule.getSelectorText();
+        assertEquals("*.md\\:flex:hover, *#a\\.b > *.c\\ d, *.\\31 0", selectorText);
+        assertEquals("*.md\\:flex:hover, *#a\\.b > *.c\\ d, *.\\31 0 { color: red; }", rule.getCssText());
 
         // round trip
-        final ClassCondition condition = (ClassCondition) firstCondition(".a\\\"b\\\\c");
-        assertEquals("a\"b\\c", ((ClassCondition) firstCondition(condition.toString())).getValue());
+        final SelectorList selectors = parseSelectors(selectorText, 0, 0, 0);
+        assertEquals(3, selectors.size());
+        assertEquals(selectorText, selectors.toString());
+
+        final ElementSelector first = (ElementSelector) selectors.get(0);
+        assertEquals(2, first.getConditions().size());
+        assertEquals("md:flex", first.getConditions().get(0).getValue());
+        assertEquals(ConditionType.PSEUDO_CLASS_CONDITION, first.getConditions().get(1).getConditionType());
+        assertEquals("hover", first.getConditions().get(1).getValue());
     }
 
     private Condition firstCondition(final String css) throws Exception {
@@ -4570,7 +4630,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
     @Test
     public void unicodeEscaping() throws Exception {
         unicode("@media paper\\7b { }", "@media paper{ {\n}");
-        unicode(".class\\7b { color: blue }", "*.class{ { color: blue; }");
+        unicode(".class\\7b { color: blue }", "*.class\\{ { color: blue; }");
         unicode("@page :bl\\61nk { color: blue }", "@page :blank { color: blue; }");
         unicode("h1:first-l\\69ne { color: blue }", "h1:first-line { color: blue; }");
         unicode(".cls { color: blu\\65 }", "*.cls { color: blue; }");

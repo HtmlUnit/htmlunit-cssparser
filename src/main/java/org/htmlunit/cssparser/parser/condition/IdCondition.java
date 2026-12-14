@@ -18,6 +18,7 @@ import java.io.Serializable;
 
 import org.htmlunit.cssparser.parser.AbstractLocatable;
 import org.htmlunit.cssparser.parser.Locator;
+import org.htmlunit.cssparser.util.ParserUtils;
 
 /**
  * <p>IdCondition class.</p>
@@ -62,7 +63,7 @@ public class IdCondition extends AbstractLocatable implements Condition, Seriali
     public String toString() {
         final String value = getValue();
         if (value != null) {
-            return "#" + value.replace("\\", "\\\\").replace("\"", "\\\"");
+            return "#" + ParserUtils.serializeIdentifier(value);
         }
         return "#";
     }

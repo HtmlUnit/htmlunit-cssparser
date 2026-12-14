@@ -60,4 +60,19 @@ public class IdConditionTest {
 
         assertEquals("#value", c.toString());
     }
+
+    /**
+     * The value is serialized as css identifier.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void withValueToEscape() throws Exception {
+        assertEquals("#a\\:b", new IdCondition("a:b", null).toString());
+        assertEquals("#a\\ b", new IdCondition("a b", null).toString());
+        assertEquals("#a\\\"b", new IdCondition("a\"b", null).toString());
+        assertEquals("#a\\\\b", new IdCondition("a\\b", null).toString());
+        assertEquals("#\\31 23", new IdCondition("123", null).toString());
+        assertEquals("#\\-", new IdCondition("-", null).toString());
+        assertEquals("#-\\31 x", new IdCondition("-1x", null).toString());
+    }
 }
