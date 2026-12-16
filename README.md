@@ -24,7 +24,7 @@ Starting with version 5.0.0, **JDK 17 or higher is required**.
 If you are still on JDK 8, see [Legacy Support (JDK 8)](#legacy-support-jdk-8) below.
 
 
-### Latest release Version 5.9.0 / November 24, 2026
+### Latest release Version 5.10.0 / December 16, 2026
 
 ## Get it!
 
@@ -36,7 +36,7 @@ Add to your `pom.xml`:
 <dependency>
     <groupId>org.htmlunit</groupId>
     <artifactId>htmlunit-cssparser</artifactId>
-    <version>5.9.0</version>
+    <version>5.10.0</version>
 </dependency>
 ```
 
@@ -45,7 +45,7 @@ Add to your `pom.xml`:
 Add to your `build.gradle`:
 
 ```groovy
-implementation group: 'org.htmlunit', name: 'htmlunit-cssparser', version: '5.9.0'
+implementation group: 'org.htmlunit', name: 'htmlunit-cssparser', version: '5.10.0'
 ```
 
 
@@ -74,7 +74,7 @@ If you use maven please add:
     <dependency>
         <groupId>org.htmlunit</groupId>
         <artifactId>htmlunit-cssparser</artifactId>
-        <version>5.10.0-SNAPSHOT</version>
+        <version>5.11.0-SNAPSHOT</version>
     </dependency>
 
 You have to add the sonatype-central snapshot repository to your pom `repositories` section also:
@@ -100,7 +100,7 @@ These instructions will get you a copy of the project up and running on your loc
 
 ### Prerequisites
 
-You simply only need a local maven installation.
+You need JDK 17 (or higher) and a local maven installation (3.9.0 or higher).
 
 
 ### Building
@@ -121,7 +121,7 @@ mvn test
 
 ## Contributing
 
-Pull Requests and and all other Community Contributions are essential for open source software.
+Pull Requests and all other Community Contributions are essential for open source software.
 Every contribution - from bug reports to feature requests, typos to full new features - are greatly appreciated.
 
 ## Deployment and Versioning
@@ -129,7 +129,7 @@ Every contribution - from bug reports to feature requests, typos to full new fea
 This part is intended for committer who are packaging a release.
 
 * Check all your files are checked in
-* Execute these mvn commands to be sure all tests are passing and everything is up to data
+* Execute these mvn commands to be sure all tests are passing and everything is up to date
 
 ```
    mvn versions:display-plugin-updates

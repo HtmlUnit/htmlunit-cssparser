@@ -54,13 +54,13 @@ This project uses the Java Platform Module System. The `module-info.java` file i
 - IntelliJ IDEA and other IDEs handle this setup correctly
 - The final JAR is a proper modular JAR with `module-info.class`
 
-See `src/main/module-info/README.md` for detailed information about this setup.
+See `src/main/module-info/readme.md` for detailed information about this setup.
 
 ## Build and Test
 
 ### Prerequisites
 
-- **Maven 3.6.3+**
+- **Maven 3.9.0+** (enforced by the `maven-enforcer-plugin`)
 - **JDK 17+** (for current master / version 5.x)
 
 ### Commands
@@ -128,9 +128,14 @@ Conditions attached to selectors (class, id, attribute, pseudo-class matching):
 - `NthPseudoClassCondition` (`:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, `:nth-last-of-type()`; the `An+B` argument is parsed into `A` and `B`, plus the optional `of S` selector list)
 - `LangCondition` (`:lang()`)
 
+**Values and serialization:** the values of id, class and attribute conditions are fully unescaped
+(`getValue()` of `#a\:b` is `a:b`). `toString()` escapes them again so that the output can be
+parsed back to the same selector: id and class values are serialized as identifiers
+(`ParserUtils.serializeIdentifier()`), attribute values as quoted strings.
+
 ### `org.htmlunit.cssparser.parser.media` — Media Queries
 
-- `MediaQuery` — a single media query (`screen and (min-width: 768px)`)
+- `MediaQuery` — a single media query (`screen and (min-width: 768px)`, `not (color)`)
 - `MediaQueryList` — a list of media queries
 
 ### `org.htmlunit.cssparser.dom` — CSS DOM Implementation
@@ -151,7 +156,7 @@ Implements a CSS object model (style sheets, rules, values):
 
 ### `org.htmlunit.cssparser.util` — Utilities
 
-- `ParserUtils` — string processing helpers used by the generated parser (trimming, unescaping)
+- `ParserUtils` — string processing helpers used by the generated parser (trimming, unescaping) and `serializeIdentifier()`, which escapes a string as CSS identifier like `CSS.escape()`
 
 ## Code Style and Quality
 
@@ -234,8 +239,9 @@ New CSS features typically require changes in multiple layers:
 
 ## Versioning and Releases
 
-- **Current development:** 5.0.0-SNAPSHOT (requires JDK 17+)
-- **Latest stable:** 4.21.0 (December 2025, JDK 8+)
+- **Latest stable:** 5.10.0 (December 2026, JDK 17+); see `README.md` for the current version
+- **Current development:** next `-SNAPSHOT` version from `pom.xml` (JDK 17+)
+- **JDK 8:** 4.x releases (last 4.21.0, December 2025); maintained only via sponsorship
 - **Artifacts:** Published to Maven Central via Sonatype Central Publishing
 - **Release process:** (from README)
   1. Ensure all tests pass
