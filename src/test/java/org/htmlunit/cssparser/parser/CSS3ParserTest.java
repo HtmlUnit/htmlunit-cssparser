@@ -1638,6 +1638,140 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() inside a color function may stand for more than one argument
+     * (e.g. Bootstrap 5); the color is still a color with the var() functions
+     * as parameters.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void varForSeveralColorArguments() throws Exception {
+        LexicalUnit unit = new CSS3Parser().parsePropertyValue(new InputSource(
+                new StringReader("rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1))")));
+        assertEquals(LexicalUnitType.RGBCOLOR, unit.getLexicalUnitType());
+        assertEquals("rgba", unit.getFunctionName());
+
+        LexicalUnit param = unit.getParameters();
+        assertEquals(LexicalUnitType.FUNCTION, param.getLexicalUnitType());
+        assertEquals("var(--bs-link-color-rgb)", param.toString());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.OPERATOR_COMMA, param.getLexicalUnitType());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.FUNCTION, param.getLexicalUnitType());
+        assertEquals("var(--bs-link-opacity, 1)", param.toString());
+        assertNull(param.getNextLexicalUnit());
+
+        unit = new CSS3Parser().parsePropertyValue(new InputSource(new StringReader("hsl(var(--hsl) / 50%)")));
+        assertEquals(LexicalUnitType.HSLCOLOR, unit.getLexicalUnitType());
+        param = unit.getParameters();
+        assertEquals("var(--hsl)", param.toString());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.OPERATOR_SLASH, param.getLexicalUnitType());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.PERCENTAGE, param.getLexicalUnitType());
+        assertNull(param.getNextLexicalUnit());
+
+        // valid colors with var() are parsed as before (e.g. relative colors keep the 'from')
+        unit = new CSS3Parser().parsePropertyValue(new InputSource(new StringReader("rgb(from var(--c) r g b)")));
+        assertEquals(LexicalUnitType.RGBCOLOR, unit.getLexicalUnitType());
+        assertEquals(LexicalUnitType.FROM, unit.getParameters().getLexicalUnitType());
+
+        unit = new CSS3Parser().parsePropertyValue(new InputSource(
+                new StringReader("rgb(from rgb(var(--rgb)) r g b)")));
+        assertEquals(LexicalUnitType.FROM, unit.getParameters().getLexicalUnitType());
+        assertEquals(LexicalUnitType.RGBCOLOR, unit.getParameters().getNextLexicalUnit().getLexicalUnitType());
+    }
+
+    /**
+     * Rules with a var() standing for several color arguments are no longer dropped.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void varForSeveralColorArgumentsInRule() throws Exception {
+        final String css = ".link { color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1)); }\n"
+                + ".bg { background-color: rgba(var(--bs-primary-rgb), var(--bs-bg-opacity)) !important; }";
+
+        final CSSStyleSheetImpl sheet = parse(css);
+        final CSSRuleListImpl rules = sheet.getCssRules();
+        assertEquals(2, rules.getLength());
+
+        CSSStyleRuleImpl rule = (CSSStyleRuleImpl) rules.getRules().get(0);
+        assertEquals("*.link { color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1)); }",
+                rule.getCssText());
+        assertEquals("rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1))",
+                rule.getStyle().getPropertyValue("color"));
+
+        rule = (CSSStyleRuleImpl) rules.getRules().get(1);
+        assertEquals("rgba(var(--bs-primary-rgb), var(--bs-bg-opacity))",
+                rule.getStyle().getPropertyValue("background-color"));
+        assertEquals("important", rule.getStyle().getPropertyPriority("background-color"));
+    }
+
+    /**
+     * Only a var() inside of the color function itself makes the parser accept
+     * arbitrary arguments; a var() later in the declaration block does not.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void invalidColorFollowedByVar() throws Exception {
+        expression("h1 { color: rgb(1 2); top: var(--x); }", 1, 0, 0);
+        expression("h1 { color: rgb(1 2) var(--x); }", 1, 0, 0);
+        expression("h1 { color: rgb(1, 2, 3, 4, 5) } h2 { top: var(--x); }", 1, 0, 0);
+        expression("h1 { color: hsl(1) } h2 { color: hsl(var(--hsl)); }", 1, 0, 0);
+
+        final String css = "h1 { color: rgb(1 2); top: var(--x); }";
+        final CSSStyleSheetImpl sheet = parse(css, 1, 0, 0);
+        final CSSStyleRuleImpl rule = (CSSStyleRuleImpl) sheet.getCssRules().getRules().get(0);
+        assertEquals("h1 { top: var(--x); }", rule.getCssText());
+    }
+
+    /**
+     * A dashed ident ('--name') is a valid value e.g. inside the fallback
+     * of a var() (Angular Material) or as value of a custom property.
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void dashedIdentValue() throws Exception {
+        expression("h1 { box-shadow: var(--x, 0px 0px 0px 0px --mat-sys-shadow, 0 0 0 0); }");
+        expression("h1 { --a: --b; }");
+        expression("h1 { --a: --b --c; }");
+        expression("h1 { --a: 1px --b, --c; }");
+        expression("h1 { top: var(--x, --y); }");
+        expression("h1 { anchor-name: --tooltip; }");
+        expression("h1 { view-transition-name: --my-transition; }");
+
+        final LexicalUnit unit = new CSS3Parser().parsePropertyValue(new InputSource(
+                new StringReader("var(--x, 0px --mat-sys-shadow)")));
+        assertEquals(LexicalUnitType.FUNCTION, unit.getLexicalUnitType());
+
+        LexicalUnit param = unit.getParameters();
+        assertEquals(LexicalUnitType.IDENT, param.getLexicalUnitType());
+        assertEquals("--x", param.getStringValue());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.OPERATOR_COMMA, param.getLexicalUnitType());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.PIXEL, param.getLexicalUnitType());
+        param = param.getNextLexicalUnit();
+        assertEquals(LexicalUnitType.IDENT, param.getLexicalUnitType());
+        assertEquals("--mat-sys-shadow", param.getStringValue());
+        assertNull(param.getNextLexicalUnit());
+
+        // a sign is not allowed in front of a dashed ident
+        expression("h1 { top: ---x; }", 1, 0, 0);
+        expression("h1 { top: +--x; }", 1, 0, 0);
+        expression("h1 { top: - --x; }", 1, 0, 0);
+
+        final CSSOMParser parser = new CSSOMParser();
+        final ErrorHandler errorHandler = new ErrorHandler();
+        parser.setErrorHandler(errorHandler);
+        final CSSStyleDeclarationImpl style = parser.parseStyleDeclaration("top: ---x; left: +--y; right: --z");
+        assertEquals(2, errorHandler.getErrorCount());
+        assertEquals("Error in expression; '-' found before dashed identifier \"--x\". "
+                + "Error in expression; '+' found before dashed identifier \"--y\".",
+                errorHandler.getErrorMessage());
+        assertEquals("right: --z", style.toString());
+    }
+
+    /**
      * @throws Exception if any error occurs
      */
     @Test
@@ -1918,7 +2052,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
                         + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
                         + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
                         + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <FUNCTION>, \"progid:\".)"
+                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)"
                 + " Error in expression. (Invalid token \";\". Was expecting one of: <S>, \"and\", \"not\", \"only\", <NUMBER>, \"inherit\", \"none\", \"from\", "
                         + "<IDENT>, <STRING>, \"-\", \"+\", <HASH>, <EMS>, <REM>, <EXS>, <CH>, "
                         + "<VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, <SVMAX>, "
@@ -1927,7 +2061,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
                         + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
                         + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
                         + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <FUNCTION>, \"progid:\".)"
+                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)"
                 + " Error in declaration. (Invalid token \"{\". Was expecting one of: <S>, \":\".)"
                 + " Error in style rule. (Invalid token \" \". Was expecting one of: <EOF>, \"}\", \";\".)"
                 + " Error in declaration. (Invalid token \"{\". Was expecting one of: <S>, \":\".)";
@@ -2226,7 +2360,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
                         + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
                         + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
                         + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <FUNCTION>, \"progid:\".)";
+                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("3", errorHandler.getErrorLines());
         assertEquals("16", errorHandler.getErrorColumns());

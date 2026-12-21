@@ -95,6 +95,18 @@ public class LCHColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void lchVarForSeveralArguments() throws Exception {
+        color("foreground: lch(var(--lch))", "foreground: lch(var(--lch))");
+        color("foreground: lch(var(--lc) 120)", "foreground: lch(var(--lc) 120)");
+        color("foreground: lch(var(--lch) / 0.5)", "foreground: lch(var(--lch) / 0.5)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

@@ -116,6 +116,33 @@ public class CSS3Parser extends AbstractCSSParser {
         return true;
     }
 
+    // true if the arguments of the function the parser is in contain a var();
+    // scans up to the closing parenthesis of the function
+    private boolean functionArgsContainVar()
+    {
+        int depth = 0;
+        int i = 0;
+        while (true) {
+            i++;
+            final Token t = getToken(i);
+            if (t.kind == FUNCTION_VAR) {
+                return true;
+            }
+            if (t.kind == EOF || t.kind == SEMICOLON || t.kind == LBRACE || t.kind == RBRACE) {
+                return false;
+            }
+            if (t.kind == RROUND) {
+                if (depth == 0) {
+                    return false;
+                }
+                depth--;
+            }
+            else if (t.image != null && t.image.endsWith("(")) {
+                depth++;
+            }
+        }
+    }
+
     // like the browsers, values out of the int range are clamped
     private static int toNthInt(final String digits, final boolean negative)
     {
@@ -1865,6 +1892,15 @@ LexicalUnit term(LexicalUnit prev) :
                 | value = var(prev)
             )
             | t = <STRING>          { value = LexicalUnitImpl.createString(prev, unescape(t.image, false)); }
+            | t = <CUSTOM_PROPERTY_NAME>
+                {
+                    // e.g. '---x' (not supported as one identifier) or '+--x'
+                    if (op != ' ') {
+                        throw toCSSParseException("invalidExprSignDashedIdent",
+                                new String[]{ String.valueOf(op), unescape(t.image, false) }, locator);
+                    }
+                    value = LexicalUnitImpl.createIdent(prev, unescape(t.image, false));
+                }
             | t = "progid:"         { value = LexicalUnitImpl.createIdent(prev, skipUnit().trim()); }
             |
                 (
@@ -2316,13 +2352,40 @@ LexicalUnit var(LexicalUnit prev) :
 LexicalUnit rgbColor(LexicalUnit prev) :
 {
     Token t;
-    LexicalUnit param = null;
-    LexicalUnit next = null;
+    LexicalUnit param;
     String funct;
 }
 {
     t = <FUNCTION_RGB> { funct = unescape(t.image.substring(0, t.image.length() - 1), false); }
     ( <S> )*
+    (
+        LOOKAHEAD( rgbColorParams() <RROUND> )
+        param = rgbColorParams()
+        |
+        // a var() may stand for more than one argument (e.g. 'rgba(var(--rgb), 0.5)');
+        // like the browsers, accept the arguments without further checks
+        LOOKAHEAD( { functionArgsContainVar() } )
+        param = functionArgsWithVar()
+        |
+        // no var() - report the error
+        param = rgbColorParams()
+    )
+    <RROUND>
+    {
+        return rgbColorInternal(prev, funct, param);
+    }
+}
+
+
+// arguments of rgbColor()
+//
+LexicalUnit rgbColorParams() :
+{
+    Token t;
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
 
     (
         (
@@ -2389,9 +2452,39 @@ LexicalUnit rgbColor(LexicalUnit prev) :
             )?
         )
     )
-    <RROUND>
     {
-        return rgbColorInternal(prev, funct, param);
+        return param;
+    }
+}
+
+
+// arguments of a color function containing a var(); because a var() may stand
+// for any number of arguments, terms, commas and slashes are accepted in any order
+//
+LexicalUnit functionArgsWithVar() :
+{
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
+    (
+        (
+            next = term(next)
+            |
+            <COMMA> { next = LexicalUnitImpl.createComma(next); }
+            ( <S> )*
+            |
+            <SLASH> { next = LexicalUnitImpl.createSlash(next); }
+            ( <S> )*
+        )
+        {
+            if (param == null) {
+                param = next;
+            }
+        }
+    )+
+    {
+        return param;
     }
 }
 
@@ -2401,13 +2494,40 @@ LexicalUnit rgbColor(LexicalUnit prev) :
 LexicalUnit hslColor(LexicalUnit prev) :
 {
     Token t;
-    LexicalUnit param = null;
-    LexicalUnit next = null;
+    LexicalUnit param;
     String funct;
 }
 {
     t = <FUNCTION_HSL> { funct = unescape(t.image.substring(0, t.image.length() - 1), false); }
     ( <S> )*
+    (
+        LOOKAHEAD( hslColorParams() <RROUND> )
+        param = hslColorParams()
+        |
+        // a var() may stand for more than one argument (e.g. 'rgba(var(--rgb), 0.5)');
+        // like the browsers, accept the arguments without further checks
+        LOOKAHEAD( { functionArgsContainVar() } )
+        param = functionArgsWithVar()
+        |
+        // no var() - report the error
+        param = hslColorParams()
+    )
+    <RROUND>
+    {
+        return hslColorInternal(prev, funct, param);
+    }
+}
+
+
+// arguments of hslColor()
+//
+LexicalUnit hslColorParams() :
+{
+    Token t;
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
 
     (
         (
@@ -2475,9 +2595,8 @@ LexicalUnit hslColor(LexicalUnit prev) :
             )?
         )
     )
-    <RROUND>
     {
-        return hslColorInternal(prev, funct, param);
+        return param;
     }
 }
 
@@ -2487,13 +2606,40 @@ LexicalUnit hslColor(LexicalUnit prev) :
 LexicalUnit hwbColor(LexicalUnit prev) :
 {
     Token t;
-    LexicalUnit param = null;
-    LexicalUnit next = null;
+    LexicalUnit param;
     String funct;
 }
 {
     t = <FUNCTION_HWB> { funct = unescape(t.image.substring(0, t.image.length() - 1), false); }
     ( <S> )*
+    (
+        LOOKAHEAD( hwbColorParams() <RROUND> )
+        param = hwbColorParams()
+        |
+        // a var() may stand for more than one argument (e.g. 'rgba(var(--rgb), 0.5)');
+        // like the browsers, accept the arguments without further checks
+        LOOKAHEAD( { functionArgsContainVar() } )
+        param = functionArgsWithVar()
+        |
+        // no var() - report the error
+        param = hwbColorParams()
+    )
+    <RROUND>
+    {
+        return hwbColorInternal(prev, funct, param);
+    }
+}
+
+
+// arguments of hwbColor()
+//
+LexicalUnit hwbColorParams() :
+{
+    Token t;
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
 
     (
         (
@@ -2550,9 +2696,8 @@ LexicalUnit hwbColor(LexicalUnit prev) :
             )?
         )
     )
-    <RROUND>
     {
-        return hwbColorInternal(prev, funct, param);
+        return param;
     }
 }
 
@@ -2562,13 +2707,40 @@ LexicalUnit hwbColor(LexicalUnit prev) :
 LexicalUnit labColor(LexicalUnit prev) :
 {
     Token t;
-    LexicalUnit param = null;
-    LexicalUnit next = null;
+    LexicalUnit param;
     String funct;
 }
 {
     t = <FUNCTION_LAB> { funct = unescape(t.image.substring(0, t.image.length() - 1), false); }
     ( <S> )*
+    (
+        LOOKAHEAD( labColorParams() <RROUND> )
+        param = labColorParams()
+        |
+        // a var() may stand for more than one argument (e.g. 'rgba(var(--rgb), 0.5)');
+        // like the browsers, accept the arguments without further checks
+        LOOKAHEAD( { functionArgsContainVar() } )
+        param = functionArgsWithVar()
+        |
+        // no var() - report the error
+        param = labColorParams()
+    )
+    <RROUND>
+    {
+        return labColorInternal(prev, funct, param);
+    }
+}
+
+
+// arguments of labColor()
+//
+LexicalUnit labColorParams() :
+{
+    Token t;
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
 
     (
         (
@@ -2625,9 +2797,8 @@ LexicalUnit labColor(LexicalUnit prev) :
             )?
         )
     )
-    <RROUND>
     {
-        return labColorInternal(prev, funct, param);
+        return param;
     }
 }
 
@@ -2637,14 +2808,41 @@ LexicalUnit labColor(LexicalUnit prev) :
 LexicalUnit lchColor(LexicalUnit prev) :
 {
     Token t;
-    char op = ' ';
-    LexicalUnit param = null;
-    LexicalUnit next = null;
+    LexicalUnit param;
     String funct;
 }
 {
     t = <FUNCTION_LCH> { funct = unescape(t.image.substring(0, t.image.length() - 1), false); }
     ( <S> )*
+    (
+        LOOKAHEAD( lchColorParams() <RROUND> )
+        param = lchColorParams()
+        |
+        // a var() may stand for more than one argument (e.g. 'rgba(var(--rgb), 0.5)');
+        // like the browsers, accept the arguments without further checks
+        LOOKAHEAD( { functionArgsContainVar() } )
+        param = functionArgsWithVar()
+        |
+        // no var() - report the error
+        param = lchColorParams()
+    )
+    <RROUND>
+    {
+        return lchColorInternal(prev, funct, param);
+    }
+}
+
+
+// arguments of lchColor()
+//
+LexicalUnit lchColorParams() :
+{
+    Token t;
+    char op = ' ';
+    LexicalUnit param = null;
+    LexicalUnit next = null;
+}
+{
 
     (
         (
@@ -2713,9 +2911,8 @@ LexicalUnit lchColor(LexicalUnit prev) :
             )?
         )
     )
-    <RROUND>
     {
-        return lchColorInternal(prev, funct, param);
+        return param;
     }
 }
 

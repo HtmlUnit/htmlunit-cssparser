@@ -96,6 +96,8 @@ public abstract class AbstractCSSParser {
         PARSER_MESSAGES_.put("invalidHash", "Error in hash.");
         PARSER_MESSAGES_.put("invalidExpr", "Error in expression.");
         PARSER_MESSAGES_.put("invalidExprColon", "Error in expression; '':'' found after identifier \"{0}\".");
+        PARSER_MESSAGES_.put("invalidExprSignDashedIdent",
+                "Error in expression; ''{0}'' found before dashed identifier \"{1}\".");
         PARSER_MESSAGES_.put("invalidPrio", "Error in priority.");
 
         PARSER_MESSAGES_.put("invalidPagePseudoClass",

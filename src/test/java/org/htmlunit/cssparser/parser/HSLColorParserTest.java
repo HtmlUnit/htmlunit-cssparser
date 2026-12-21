@@ -234,6 +234,20 @@ public class HSLColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void hslVarForSeveralArguments() throws Exception {
+        color("foreground: hsl(var(--hsl))", "foreground: hsl(var(--hsl))");
+        color("foreground: hsla(var(--hsl), 0.5)", "foreground: hsla(var(--hsl), 0.5)");
+        color("foreground: hsl(var(--hs) 50%)", "foreground: hsl(var(--hs) 50%)");
+        color("foreground: hsl(var(--hsl) / 0.5)", "foreground: hsl(var(--hsl) / 0.5)");
+        color("foreground: hsla(var(--h), var(--sl))", "foreground: hsla(var(--h), var(--sl))");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

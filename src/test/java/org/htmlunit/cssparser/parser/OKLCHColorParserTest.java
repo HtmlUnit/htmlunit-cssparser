@@ -95,6 +95,18 @@ public class OKLCHColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void oklchVarForSeveralArguments() throws Exception {
+        color("foreground: oklch(var(--lch))", "foreground: oklch(var(--lch))");
+        color("foreground: oklch(var(--lc) 120)", "foreground: oklch(var(--lc) 120)");
+        color("foreground: oklch(var(--lch) / 0.5)", "foreground: oklch(var(--lch) / 0.5)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

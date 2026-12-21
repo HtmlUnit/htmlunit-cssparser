@@ -236,6 +236,30 @@ public class RGBColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument (e.g. Bootstrap 5
+     * 'rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1))'); like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void rgbVarForSeveralArguments() throws Exception {
+        color("foreground: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1))", "foreground: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1))");
+        color("foreground: rgba(var(--bs-primary-rgb), 0.5)", "foreground: rgba(var(--bs-primary-rgb), 0.5)");
+        color("foreground: rgba(var(--rgb), 50%)", "foreground: rgba(var(--rgb), 50%)");
+        color("foreground: rgb(var(--rgb))", "foreground: rgb(var(--rgb))");
+        color("foreground: rgba(var(--rgb))", "foreground: rgba(var(--rgb))");
+        color("foreground: rgb(var(--rgb) / 0.5)", "foreground: rgb(var(--rgb) / 0.5)");
+        color("foreground: rgb(var(--rgb) / var(--alpha))", "foreground: rgb(var(--rgb) / var(--alpha))");
+        color("foreground: rgb(var(--rg) 255)", "foreground: rgb(var(--rg) 255)");
+        color("foreground: rgb(255 var(--gb) / 50%)", "foreground: rgb(255 var(--gb) / 50%)");
+        color("foreground: rgb(var(--r), var(--gb))", "foreground: rgb(var(--r), var(--gb))");
+        color("foreground: rgb(var(--rgb, 1, 2, 3))", "foreground: rgb(var(--rgb, 1, 2, 3))");
+        color("foreground: rgb(calc(var(--r) * 2), var(--gb))", "foreground: rgb(calc(var(--r) * 2), var(--gb))");
+        color("foreground: rgb(from rgb(var(--rgb)) r g b)", "foreground: rgb(from rgb(var(--rgb)) r g b)");
+        color("foreground: rgb(var(--rgb) none)", "foreground: rgb(var(--rgb) none)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

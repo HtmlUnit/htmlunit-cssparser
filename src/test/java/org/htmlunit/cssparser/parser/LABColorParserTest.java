@@ -89,6 +89,18 @@ public class LABColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void labVarForSeveralArguments() throws Exception {
+        color("foreground: lab(var(--lab))", "foreground: lab(var(--lab))");
+        color("foreground: lab(var(--la) 30)", "foreground: lab(var(--la) 30)");
+        color("foreground: lab(var(--lab) / 0.5)", "foreground: lab(var(--lab) / 0.5)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

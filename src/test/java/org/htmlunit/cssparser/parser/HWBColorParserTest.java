@@ -104,6 +104,18 @@ public class HWBColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void hwbVarForSeveralArguments() throws Exception {
+        color("foreground: hwb(var(--hwb))", "foreground: hwb(var(--hwb))");
+        color("foreground: hwb(var(--hw) 20%)", "foreground: hwb(var(--hw) 20%)");
+        color("foreground: hwb(var(--hwb) / 0.5)", "foreground: hwb(var(--hwb) / 0.5)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test

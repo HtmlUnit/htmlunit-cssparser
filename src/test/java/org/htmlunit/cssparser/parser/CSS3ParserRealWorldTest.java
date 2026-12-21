@@ -299,8 +299,8 @@ public class CSS3ParserRealWorldTest extends AbstractCSSParserTest {
                 + "(prefers-reduced-motion: no-preference);"
                 + "(prefers-reduced-motion: reduce);"
                 + "print;";
-        realWorld("realworld/bootstrap_5_2_0.css", 1198, 3041, media, 32, 0);
-        realWorld("realworld/bootstrap_5_2_0.min.css", 1198, 3041, media, 32, 0);
+        realWorld("realworld/bootstrap_5_2_0.css", 1198, 3073, media, 0, 0);
+        realWorld("realworld/bootstrap_5_2_0.min.css", 1198, 3073, media, 0, 0);
     }
 
     /**
@@ -325,8 +325,8 @@ public class CSS3ParserRealWorldTest extends AbstractCSSParserTest {
                 + "(prefers-reduced-motion: no-preference);"
                 + "(prefers-reduced-motion: reduce);"
                 + "print;";
-        realWorld("realworld/bootstrap_5_3_8.css", 1307, 3414, media, 122, 0);
-        realWorld("realworld/bootstrap_5_3_8.min.css", 1307, 3414, media, 122, 0);
+        realWorld("realworld/bootstrap_5_3_8.css", 1307, 3536, media, 0, 0);
+        realWorld("realworld/bootstrap_5_3_8.min.css", 1307, 3536, media, 0, 0);
     }
 
     /**
@@ -341,8 +341,8 @@ public class CSS3ParserRealWorldTest extends AbstractCSSParserTest {
                 + "(min-width: 992px);"
                 + "(prefers-reduced-motion: reduce);"
                 + "print;";
-        realWorld("realworld/bootstrap-utilities_5_3_8.css", 529, 830, media, 100, 0);
-        realWorld("realworld/bootstrap-utilities_5_3_8.min.css", 529, 830, media, 100, 0);
+        realWorld("realworld/bootstrap-utilities_5_3_8.css", 529, 930, media, 0, 0);
+        realWorld("realworld/bootstrap-utilities_5_3_8.min.css", 529, 930, media, 0, 0);
     }
 
     /**

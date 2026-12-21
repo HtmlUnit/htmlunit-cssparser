@@ -89,6 +89,18 @@ public class OKLABColorParserTest extends AbstractCSSParserTest {
     }
 
     /**
+     * A var() may stand for more than one argument; like the
+     * browsers the arguments are not validated in this case.
+     * @throws Exception in case of failure
+     */
+    @Test
+    public void oklabVarForSeveralArguments() throws Exception {
+        color("foreground: oklab(var(--lab))", "foreground: oklab(var(--lab))");
+        color("foreground: oklab(var(--la) 0.1)", "foreground: oklab(var(--la) 0.1)");
+        color("foreground: oklab(var(--lab) / 0.5)", "foreground: oklab(var(--lab) / 0.5)");
+    }
+
+    /**
      * @throws Exception in case of failure
      */
     @Test
