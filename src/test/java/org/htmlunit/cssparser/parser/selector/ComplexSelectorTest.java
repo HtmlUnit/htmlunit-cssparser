@@ -392,7 +392,7 @@ public class ComplexSelectorTest {
 
         assertNotNull(sheet);
         assertEquals(1, errorHandler.getErrorCount());
-        assertEquals("Error in style rule. (Invalid token \"|\". Was expecting one of: <S>, \"{\", \".\", \":\", \"[\", \",\", <HASH>.)",
+        assertEquals("Error in style rule. (Invalid token \"|\". Was expecting one of: <S>, \"{\", \".\", \":\", \"[\", \"&\", \",\", <HASH>.)",
                         errorHandler.getErrorMessage());
         assertEquals(1, errorHandler.getWarningCount());
 

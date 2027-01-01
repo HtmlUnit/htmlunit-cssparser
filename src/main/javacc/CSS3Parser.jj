@@ -50,6 +50,7 @@ import org.htmlunit.cssparser.parser.condition.IdCondition;
 import org.htmlunit.cssparser.parser.condition.LangCondition;
 import org.htmlunit.cssparser.parser.condition.HasPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.IsPseudoClassCondition;
+import org.htmlunit.cssparser.parser.condition.NestingCondition;
 import org.htmlunit.cssparser.parser.condition.NotPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition;
 import org.htmlunit.cssparser.parser.condition.NthPseudoClassCondition.NthType;
@@ -61,6 +62,8 @@ import org.htmlunit.cssparser.parser.condition.SuffixAttributeCondition;
 import org.htmlunit.cssparser.parser.condition.WherePseudoClassCondition;
 import org.htmlunit.cssparser.parser.media.MediaQuery;
 import org.htmlunit.cssparser.parser.media.MediaQueryList;
+import org.htmlunit.cssparser.parser.media.RangeMediaFeature;
+import org.htmlunit.cssparser.parser.media.RangeMediaFeature.Operator;
 import org.htmlunit.cssparser.parser.selector.ChildSelector;
 import org.htmlunit.cssparser.parser.selector.Combinator;
 import org.htmlunit.cssparser.parser.selector.DescendantSelector;
@@ -295,6 +298,14 @@ TOKEN_MGR_DECLS :
 
 // {w}">"               {return GREATER;}
 | < GREATER: ">" >
+
+// the comparison operators of the media features in a range context
+| < LESS: "<" >
+| < LESS_EQUALS: "<=" >
+| < GREATER_EQUALS: ">=" >
+
+// the nesting selector
+| < AMPERSAND: "&" >
 
 // {w}"~"               {return TILDE;}
 | < TILDE: "~" >
@@ -814,39 +825,94 @@ MediaQuery mediaQuery() :
 //
 // expression
 //   : '(' S* media_feature S* [ ':' S* expr ]? ')' S*
+//   | '(' S* media_feature S* range_operator S* expr ')' S*
+//   | '(' S* expr range_operator S* media_feature S* [ range_operator S* expr ]? ')' S*
 //   ;
 //
 Property mediaExpression() :
 {
   String p;
   LexicalUnit e = null;
+  LexicalUnit left;
+  Operator leftOperator;
+  Operator operator = null;
   Property prop;
-  Token t;
+  ParseException pe;
 }
 {
     <LROUND>
     ( <S> )*
     (
-        t = ident() ( <S> )*       { p = unescape(t.image, false); }
-        | t = <CUSTOM_PROPERTY_NAME> ( <S> )*   { p = unescape(t.image, false); }
+      LOOKAHEAD( ident() | <CUSTOM_PROPERTY_NAME> )
+      (
+        p = mediaFeatureName()
+        (
+          <COLON> ( <S> )*
+          e = expr()
+          |
+          operator = rangeOperator() ( <S> )*
+          e = expr()
+        )?
+        {
+          final CSSValueImpl value = e == null ? null : new CSSValueImpl(e);
+          if (operator == null) {
+            prop = new Property(p, value, false);
+          }
+          else {
+            prop = new RangeMediaFeature(p, null, null, operator, value);
+          }
+        }
+      )
+      |
+      (
+        left = expr()
+        leftOperator = rangeOperator() ( <S> )*
+        p = mediaFeatureName()
+        (
+          { pe = generateParseException(); }
+          operator = rangeOperator()
+          { if (!leftOperator.isSameDirection(operator)) { throw pe; } }
+          ( <S> )*
+          e = expr()
+        )?
+        {
+          prop = new RangeMediaFeature(p, new CSSValueImpl(left), leftOperator,
+                        operator, e == null ? null : new CSSValueImpl(e));
+        }
+      )
     )
-    (
-      <COLON> ( <S> )*
-      e = expr()
-    )?
     <RROUND>
     ( <S> )*
-    {
-        if(e==null)
-        {
-          prop = new Property(p, null, false);
-        }
-        else
-        {
-          prop = new Property(p, new CSSValueImpl(e), false);
-        }
-        return prop;
-    }
+    { return prop; }
+}
+
+String mediaFeatureName() :
+{
+  Token t;
+}
+{
+    (
+        t = ident()
+        | t = <CUSTOM_PROPERTY_NAME>
+    )
+    ( <S> )*
+    { return unescape(t.image, false); }
+}
+
+//
+// range_operator
+//   : '<' | '<=' | '>' | '>=' | '='
+//   ;
+//
+Operator rangeOperator() :
+{
+}
+{
+    <LESS> { return Operator.LESS; }
+    | <LESS_EQUALS> { return Operator.LESS_OR_EQUAL; }
+    | <GREATER> { return Operator.GREATER; }
+    | <GREATER_EQUALS> { return Operator.GREATER_OR_EQUAL; }
+    | <EQUALS> { return Operator.EQUAL; }
 }
 
 void mediaRuleList() :
@@ -1188,7 +1254,7 @@ Selector selector() :
         sel = simpleSelector(null, Combinator.DESCENDANT_COMBINATOR)
         (
             // syntactic lookahead because whitespace around comments produces more than one S token
-            LOOKAHEAD( combinator() ( ident() | <ASTERISK> | <HASH> | <DOT> | <LSQUARE> | <COLON> ) )
+            LOOKAHEAD( combinator() ( ident() | <ASTERISK> | <HASH> | <DOT> | <LSQUARE> | <COLON> | <AMPERSAND> ) )
             comb = combinator() sel = simpleSelector(sel, comb)
         )*
         ( <S> )*
@@ -1202,8 +1268,8 @@ Selector selector() :
 
 //
 // simple_selector
-//  : element_name [ HASH | class | attrib | pseudo ]*
-//  | [ HASH | class | attrib | pseudo ]+
+//  : element_name [ HASH | class | attrib | '&' | pseudo ]*
+//  | [ HASH | class | attrib | '&' | pseudo ]+
 //  ;
 //
 Selector simpleSelector(Selector sel, Combinator comb) :
@@ -1222,6 +1288,7 @@ Selector simpleSelector(Selector sel, Combinator comb) :
                 ( c = hash(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | c = _class(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | c = attrib(null != pseudoElementSel) { elemSel.addCondition(c); }
+                | c = nesting(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | (
                     o = pseudo(null != pseudoElementSel)
                     { if (o instanceof Condition)
@@ -1238,6 +1305,7 @@ Selector simpleSelector(Selector sel, Combinator comb) :
                 ( c = hash(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | c = _class(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | c = attrib(null != pseudoElementSel) { elemSel.addCondition(c); }
+                | c = nesting(null != pseudoElementSel) { elemSel.addCondition(c); }
                 | (
                     o = pseudo(null != pseudoElementSel)
                     { if (o instanceof Condition)
@@ -1314,6 +1382,22 @@ Condition _class(boolean pseudoElementFound) :
     catch (ParseException e)
     {
         throw toCSSParseException("invalidClassSelector", e);
+    }
+}
+
+//
+// nesting selector
+//   : '&'
+//   ;
+//
+Condition nesting(boolean pseudoElementFound) :
+{
+}
+{
+    { if (pseudoElementFound) { throw generateParseException(); } }
+    <AMPERSAND>
+    {
+        return new NestingCondition(createLocator(token));
     }
 }
 
@@ -1785,7 +1869,7 @@ void declaration() :
         ( priority = prio() )?
 
         // maybe there are strange characters at the end - create error and skip
-        ( t = <UNKNOWN>
+        ( ( t = <UNKNOWN> | t = <AMPERSAND> | t = <LESS> | t = <LESS_EQUALS> )
           {
             locator = createLocator(t);
             CSSParseException cpe = toCSSParseException("invalidDeclarationInvalidChar", new String[] {t.image}, locator);

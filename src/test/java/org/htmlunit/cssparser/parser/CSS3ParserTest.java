@@ -4342,7 +4342,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         checkErrorSelector("input:not()",
                 "Error in simple selector. (Invalid token \")\". "
-                + "Was expecting one of: <S>, \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", <IDENT>, \".\", \":\", \"*\", \"[\", <HASH>.)");
+                + "Was expecting one of: <S>, \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", <IDENT>, \".\", \":\", \"*\", \"[\", \"&\", <HASH>.)");
 
 //        checkErrorSelector("input:not(*.home)",
 //                "Error in pseudo class or element. (Invalid token \".\"."
@@ -5100,7 +5100,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
      */
     @Test
     public void errorAtStart2() throws Exception {
-        final String css = "& test\n"
+        final String css = "^ test\n"
                 + "h1 { color: red; }"
                 + "h2 { color: blue; }";
         final CSSStyleSheetImpl sheet = parse(css, 1, 0, 1);

@@ -20,6 +20,7 @@ import java.util.Locale;
 
 import org.htmlunit.cssparser.parser.Locator;
 import org.htmlunit.cssparser.parser.condition.Condition;
+import org.htmlunit.cssparser.parser.condition.NestingCondition;
 
 /**
  * <p>ElementSelector class.</p>
@@ -117,7 +118,10 @@ public class ElementSelector extends AbstractSelector implements SimpleSelector 
     @Override
     public String toString() {
         final StringBuilder result = new StringBuilder();
-        result.append(getElementName());
+        // no '*' in front of the nesting selector
+        if (getLocalName() != null || conditions_ == null || !(conditions_.get(0) instanceof NestingCondition)) {
+            result.append(getElementName());
+        }
 
         if (conditions_ != null) {
             for (final Condition condition : conditions_) {

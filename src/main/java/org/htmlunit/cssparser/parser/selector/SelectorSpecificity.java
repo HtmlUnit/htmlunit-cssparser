@@ -176,6 +176,9 @@ public class SelectorSpecificity implements Comparable<SelectorSpecificity>, Ser
                 }
                 add(maxHas);
                 return;
+            case NESTING_CONDITION:
+                // outside of a nested rule the specificity is 0 (this is different from :scope)
+                return;
             case NTH_PSEUDO_CLASS_CONDITION:
                 // the pseudo-class itself plus the most specific selector of the 'of S' list
                 classCount_++;
