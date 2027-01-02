@@ -23,9 +23,10 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
-import org.htmlunit.cssparser.parser.javacc.CharStream;
+import org.htmlunit.cssparser.parser.javacc.CssLexer;
 import org.htmlunit.cssparser.parser.javacc.ParseException;
 import org.htmlunit.cssparser.parser.javacc.Token;
+import org.htmlunit.cssparser.parser.javacc.TokenManager;
 import org.htmlunit.cssparser.parser.javacc.TokenMgrException;
 import org.htmlunit.cssparser.parser.media.MediaQueryList;
 import org.htmlunit.cssparser.parser.selector.SelectorList;
@@ -414,7 +415,7 @@ public abstract class AbstractCSSParser {
      */
     public void parseStyleSheet(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         try {
             styleSheet();
         }
@@ -441,7 +442,7 @@ public abstract class AbstractCSSParser {
      */
     public void parseStyleDeclaration(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         try {
             styleDeclaration();
         }
@@ -468,7 +469,7 @@ public abstract class AbstractCSSParser {
      */
     public void parseRule(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         try {
             styleSheetRuleSingle();
         }
@@ -496,7 +497,7 @@ public abstract class AbstractCSSParser {
      */
     public SelectorList parseSelectors(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         SelectorList sl = null;
         try {
             sl = parseSelectorsInternal();
@@ -526,7 +527,7 @@ public abstract class AbstractCSSParser {
      */
     public LexicalUnit parsePropertyValue(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         LexicalUnit lu = null;
         try {
             lu = expr();
@@ -556,7 +557,7 @@ public abstract class AbstractCSSParser {
      */
     public boolean parsePriority(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         boolean b = false;
         try {
             b = prio();
@@ -582,7 +583,7 @@ public abstract class AbstractCSSParser {
      */
     public MediaQueryList parseMedia(final InputSource source) throws IOException {
         source_ = source;
-        ReInit(getCharStream(source));
+        ReInit(getTokenManager(source));
         final MediaQueryList ml = new MediaQueryList();
         try {
             mediaList(ml);
@@ -599,13 +600,13 @@ public abstract class AbstractCSSParser {
         return ml;
     }
 
-    private static CharStream getCharStream(final InputSource source) throws IOException {
+    private static TokenManager getTokenManager(final InputSource source) throws IOException {
         if (source.getReader() != null) {
-            return new CssCharStream(source.getReader(), 1, 1);
+            return new CssLexer(source.getReader());
         }
         if (source.getURI() != null) {
             final InputStreamReader reader = new InputStreamReader(new URL(source.getURI()).openStream());
-            return new CssCharStream(reader, 1, 1);
+            return new CssLexer(reader);
         }
         return null;
     }
@@ -622,11 +623,11 @@ public abstract class AbstractCSSParser {
     public abstract String getParserVersion();
 
     /**
-     * Re-initializes the stream.
+     * Re-initializes the parser.
      *
-     * @param charStream the stream
+     * @param tokenManager the token manager (lexer)
      */
-    protected abstract void ReInit(CharStream charStream);
+    protected abstract void ReInit(TokenManager tokenManager);
 
     /**
      * Process a style sheet.

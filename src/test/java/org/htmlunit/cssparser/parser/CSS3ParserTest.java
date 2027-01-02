@@ -838,7 +838,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         assertEquals(1, errorHandler.getErrorCount());
         final String expected = "@import rule must occur before all other rules, except the @charset rule."
-                + " (Invalid token \"@import\". Was expecting one of: <S>, \"<!--\", \"-->\".)";
+                + " (Invalid token \"@import\". Was expecting one of: \"<!--\", \"-->\", <S>.)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("3", errorHandler.getErrorLines());
         assertEquals("1", errorHandler.getErrorColumns());
@@ -2042,29 +2042,29 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
         final CSSStyleSheetImpl sheet = parser.parseStyleSheet(source, null);
 
         assertEquals(7, errorHandler.getErrorCount());
-        final String expected = "Error in declaration. (Invalid token \"}\". Was expecting one of: <S>, \":\".)"
-                + " Error in declaration. (Invalid token \";\". Was expecting one of: <S>, \":\".)"
-                + " Error in expression. (Invalid token \"}\". Was expecting one of: <S>, \"and\", \"not\", \"only\", <NUMBER>, \"inherit\", \"none\", \"from\", "
-                        + "<IDENT>, <STRING>, \"-\", \"+\", <HASH>, <EMS>, <REM>, <EXS>, <CH>, "
-                        + "<VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, <SVMAX>, "
-                        + "<LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, <LENGTH_Q>, "
-                        + "<ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, "
-                        + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
-                        + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
-                        + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)"
-                + " Error in expression. (Invalid token \";\". Was expecting one of: <S>, \"and\", \"not\", \"only\", <NUMBER>, \"inherit\", \"none\", \"from\", "
-                        + "<IDENT>, <STRING>, \"-\", \"+\", <HASH>, <EMS>, <REM>, <EXS>, <CH>, "
-                        + "<VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, <SVMAX>, "
-                        + "<LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, <LENGTH_Q>, "
-                        + "<ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, "
-                        + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
-                        + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
-                        + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)"
-                + " Error in declaration. (Invalid token \"{\". Was expecting one of: <S>, \":\".)"
+        final String expected = "Error in declaration. (Invalid token \"}\". Was expecting one of: \":\", <S>.)"
+                + " Error in declaration. (Invalid token \";\". Was expecting one of: \":\", <S>.)"
+                + " Error in expression. (Invalid token \"}\". Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \"-\", \"+\", "
+                        + "\"progid:\", <S>, <NUMBER>, <IDENT>, <STRING>, <HASH>, <EMS>, <REM>, <EXS>, "
+                        + "<CH>, <VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, "
+                        + "<SVMAX>, <LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, "
+                        + "<LENGTH_Q>, <ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, "
+                        + "<ANGLE_TURN>, <TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, "
+                        + "<PERCENTAGE>, <DIMENSION>, <UNICODE_RANGE>, <URI>, "
+                        + "<FUNCTION_CALC>, <FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, "
+                        + "<FUNCTION_VAR>, <FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>.)"
+                + " Error in expression. (Invalid token \";\". Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \"-\", \"+\", "
+                        + "\"progid:\", <S>, <NUMBER>, <IDENT>, <STRING>, <HASH>, <EMS>, <REM>, <EXS>, "
+                        + "<CH>, <VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, "
+                        + "<SVMAX>, <LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, "
+                        + "<LENGTH_Q>, <ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, "
+                        + "<ANGLE_TURN>, <TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, "
+                        + "<PERCENTAGE>, <DIMENSION>, <UNICODE_RANGE>, <URI>, "
+                        + "<FUNCTION_CALC>, <FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, "
+                        + "<FUNCTION_VAR>, <FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>.)"
+                + " Error in declaration. (Invalid token \"{\". Was expecting one of: \":\", <S>.)"
                 + " Error in style rule. (Invalid token \" \". Was expecting one of: <EOF>, \"}\", \";\".)"
-                + " Error in declaration. (Invalid token \"{\". Was expecting one of: <S>, \":\".)";
+                + " Error in declaration. (Invalid token \"{\". Was expecting one of: \":\", <S>.)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("2 3 4 5 6 6 7", errorHandler.getErrorLines());
         assertEquals("29 28 30 29 28 48 28", errorHandler.getErrorColumns());
@@ -2157,7 +2157,7 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         assertEquals(1, errorHandler.getErrorCount());
         final String expected = "Error in style rule. "
-                + "(Invalid token \"@here\". Was expecting one of: <S>, \"{\", \",\".)";
+                + "(Invalid token \"@here\". Was expecting one of: \"{\", \",\", <S>.)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("2", errorHandler.getErrorLines());
         assertEquals("3", errorHandler.getErrorColumns());
@@ -2307,8 +2307,8 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         assertEquals(1, errorHandler.getErrorCount());
         final String expected = "Error in @page rule. "
-                + "(Invalid token \"<EOF>\". Was expecting one of: <S>, \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", <IDENT>,"
-                + " \"}\", \";\", \"*\", <CUSTOM_PROPERTY_NAME>.)";
+                + "(Invalid token \"<EOF>\". Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \"}\","
+                + " \";\", \"*\", <S>, <IDENT>, <CUSTOM_PROPERTY_NAME>.)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("1", errorHandler.getErrorLines());
         assertEquals("34", errorHandler.getErrorColumns());
@@ -2352,15 +2352,15 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         assertEquals(1, errorHandler.getErrorCount());
         final String expected = "Error in expression. "
-                + "(Invalid token \"\\'\". Was expecting one of: <S>, \"and\", \"not\", \"only\", <NUMBER>, \"inherit\", \"none\", \"from\", "
-                        + "<IDENT>, <STRING>, \"-\", \"+\", <HASH>, <EMS>, <REM>, <EXS>, <CH>, "
-                        + "<VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, <SVMAX>, "
-                        + "<LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, <LENGTH_Q>, "
-                        + "<ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, <ANGLE_TURN>, "
-                        + "<TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, <PERCENTAGE>, "
-                        + "<DIMENSION>, <UNICODE_RANGE>, <URI>, <FUNCTION_CALC>, "
-                        + "<FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, <FUNCTION_VAR>, "
-                        + "<FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>, \"progid:\".)";
+                + "(Invalid token \"\\'\". Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \"-\", \"+\", "
+                        + "\"progid:\", <S>, <NUMBER>, <IDENT>, <STRING>, <HASH>, <EMS>, <REM>, <EXS>, "
+                        + "<CH>, <VW>, <VH>, <VMIN>, <VMAX>, <DVW>, <DVH>, <DVMIN>, <DVMAX>, <LVW>, <LVH>, <LVMIN>, <LVMAX>, <SVW>, <SVH>, <SVMIN>, "
+                        + "<SVMAX>, <LENGTH_PX>, <LENGTH_CM>, <LENGTH_MM>, <LENGTH_IN>, <LENGTH_PT>, <LENGTH_PC>, "
+                        + "<LENGTH_Q>, <ANGLE_DEG>, <ANGLE_RAD>, <ANGLE_GRAD>, "
+                        + "<ANGLE_TURN>, <TIME_MS>, <TIME_S>, <FREQ_HZ>, <FREQ_KHZ>, <RESOLUTION_DPI>, <RESOLUTION_DPCM>, "
+                        + "<PERCENTAGE>, <DIMENSION>, <UNICODE_RANGE>, <URI>, "
+                        + "<FUNCTION_CALC>, <FUNCTION_MIN>, <FUNCTION_MAX>, <FUNCTION_CLAMP>, "
+                        + "<FUNCTION_VAR>, <FUNCTION_RGB>, <FUNCTION_HSL>, <FUNCTION_HWB>, <FUNCTION_LAB>, <FUNCTION_LCH>, <CUSTOM_PROPERTY_NAME>, <FUNCTION>.)";
         assertEquals(expected, errorHandler.getErrorMessage());
         assertEquals("3", errorHandler.getErrorLines());
         assertEquals("16", errorHandler.getErrorColumns());
@@ -4335,18 +4335,18 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
     @Test
     public void invalid_not() throws Exception {
 //        checkErrorSelector("input:not(.home:visited)",
-//                "Error in pseudo class or element. (Invalid token \":\". Was expecting one of: <S>, \")\".)");
+//                "Error in pseudo class or element. (Invalid token \":\". Was expecting one of: \")\", <S>.)");
 
 //        checkErrorSelector("input:not(.home p)",
-//                "Error in pseudo class or element. (Invalid token \"p\". Was expecting one of: <S>, \")\".)");
+//                "Error in pseudo class or element. (Invalid token \"p\". Was expecting one of: \")\", <S>.)");
 
         checkErrorSelector("input:not()",
                 "Error in simple selector. (Invalid token \")\". "
-                + "Was expecting one of: <S>, \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", <IDENT>, \".\", \":\", \"*\", \"[\", \"&\", <HASH>.)");
+                + "Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \".\", \":\", \"*\", \"[\", \"&\", <S>, <IDENT>, <HASH>.)");
 
 //        checkErrorSelector("input:not(*.home)",
 //                "Error in pseudo class or element. (Invalid token \".\"."
-//                + " Was expecting one of: <S>, \")\".)");
+//                + " Was expecting one of: \")\", <S>.)");
     }
 
     /**
@@ -4421,8 +4421,8 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
                 "Duplicate pseudo class \":foo(ab)\" or pseudo class \":foo(ab)\" not at end.");
         checkErrorSelector("input:before:",
                 "Error in pseudo class or element. (Invalid token \"<EOF>\". "
-                + "Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", <IDENT>, "
-                + "\":\", <FUNCTION_NOT>, <FUNCTION_LANG>, "
+                + "Was expecting one of: \"and\", \"not\", \"only\", \"inherit\", \"none\", \"from\", \":\", "
+                + "<IDENT>, <FUNCTION_NOT>, <FUNCTION_LANG>, "
                 + "<FUNCTION_IS>, <FUNCTION_WHERE>, <FUNCTION_HAS>, <FUNCTION>.)");
 
         // pseudo element not at end
