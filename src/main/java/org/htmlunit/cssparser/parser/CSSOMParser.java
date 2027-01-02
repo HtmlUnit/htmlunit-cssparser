@@ -164,16 +164,122 @@ public class CSSOMParser {
     /**
      * Parses a string into a CSSSelectorList.
      *
+     * As defined by the CSS syntax spec, strings, comments, and brackets that are still open
+     * at the end of the input are closed (e.g. {@code [name} is the same as {@code [name]}).
+     *
      * @param selectors the input string
      * @return the css selector list
      * @throws IOException if the underlying SAC parser throws an IOException
      */
     public SelectorList parseSelectors(final String selectors) throws IOException {
-        try (InputSource source = new InputSource(new StringReader(selectors))) {
+        try (InputSource source = new InputSource(new StringReader(closeOpenBlocks(selectors)))) {
             final HandlerBase handler = new HandlerBase();
             parser_.setDocumentHandler(handler);
             return parser_.parseSelectors(source);
         }
+    }
+
+    /**
+     * Appends the characters missing at the end to close an open string or comment and all open brackets.
+     * The input is returned unchanged if nothing is open or if the brackets do not match.
+     *
+     * @param css the css text
+     * @return the completed css text
+     */
+    private static String closeOpenBlocks(final String css) {
+        final StringBuilder missing = new StringBuilder();
+        final int length = css.length();
+
+        int i = 0;
+        while (i < length) {
+            final char c = css.charAt(i);
+            switch (c) {
+                case '\\':
+                    // the next char is escaped
+                    i++;
+                    break;
+                case '"':
+                case '\'':
+                    i = endOfString(css, i);
+                    if (i == length) {
+                        // a single backslash at the end of a string is ignored
+                        final boolean escape = endsWithEscape(css);
+                        return (escape ? css.substring(0, length - 1) : css) + c + missing.reverse();
+                    }
+                    if (css.charAt(i) != c) {
+                        // line break inside of a string
+                        return css;
+                    }
+                    break;
+                case '/':
+                    if (css.startsWith("/*", i)) {
+                        final int end = css.indexOf("*/", i + 2);
+                        if (end == -1) {
+                            return css + "*/" + missing.reverse();
+                        }
+                        i = end + 1;
+                    }
+                    break;
+                case '[':
+                    missing.append(']');
+                    break;
+                case '(':
+                    missing.append(')');
+                    break;
+                case ']':
+                case ')':
+                    final int last = missing.length() - 1;
+                    if (last < 0 || missing.charAt(last) != c) {
+                        return css;
+                    }
+                    missing.setLength(last);
+                    break;
+                default:
+                    break;
+            }
+            i++;
+        }
+
+        if (missing.length() == 0) {
+            return css;
+        }
+        return css + missing.reverse();
+    }
+
+    /**
+     * Searches the end of a string.
+     *
+     * @param css the css text
+     * @param start the position of the opening quote
+     * @return the position of the closing quote or of a (not allowed) line break;
+     *         the length of the text if the string is not closed
+     */
+    private static int endOfString(final String css, final int start) {
+        final char quote = css.charAt(start);
+        for (int i = start + 1; i < css.length(); i++) {
+            final char c = css.charAt(i);
+            if (c == '\\') {
+                i++;
+            }
+            else if (c == quote || c == '\n' || c == '\r' || c == '\f') {
+                return i;
+            }
+        }
+        return css.length();
+    }
+
+    /**
+     * Checks for a backslash at the end that is not escaped.
+     *
+     * @param css the css text
+     * @return true if the last char is a backslash starting an escape sequence
+     */
+    private static boolean endsWithEscape(final String css) {
+        int count = 0;
+        while (count < css.length() && css.charAt(css.length() - 1 - count) == '\\') {
+            count++;
+        }
+        return count % 2 == 1;
     }
 
     /**

@@ -198,7 +198,7 @@ public class CSS3ParserWhereSelectorTest extends AbstractCSSParserTest {
         parseSelectors(":where((h1, h2))", 1, 0, 0);
         parseSelectors(":where[h1, h2]", 1, 0, 0);
 
-        parseSelectors(":where(h1, h2", 1, 0, 0);
+        parseSelectors(":where(h1, h2", 0, 0, 0); // valid, closed at the end
         parseSelectors(":where h1, h2)", 1, 0, 0);
 
         parseSelectors("::where(h2)", 1, 0, 0);

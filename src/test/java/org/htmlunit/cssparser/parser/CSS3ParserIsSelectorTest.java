@@ -200,7 +200,7 @@ public class CSS3ParserIsSelectorTest extends AbstractCSSParserTest {
         parseSelectors(":is((h1, h2))", 1, 0, 0);
         parseSelectors(":is[h1, h2]", 1, 0, 0);
 
-        parseSelectors(":is(h1, h2", 1, 0, 0);
+        parseSelectors(":is(h1, h2", 0, 0, 0); // valid, closed at the end
         parseSelectors(":is h1, h2)", 1, 0, 0);
 
         parseSelectors("::is(h2)", 1, 0, 0);

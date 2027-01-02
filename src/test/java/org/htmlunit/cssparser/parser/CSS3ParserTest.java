@@ -4075,7 +4075,8 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 
         assertNull(parseSelectors("li:nth-child(of .x)", 1, 0, 0));
         assertNull(parseSelectors("li:nth-child(2n of)", 1, 0, 0));
-        assertNull(parseSelectors("li:nth-child(2n of .x", 1, 0, 0));
+        // valid, closed at the end
+        assertNotNull(parseSelectors("li:nth-child(2n of .x", 0, 0, 0));
         assertNull(parseSelectors("li:nth-child(2 n of .x)", 1, 0, 0));
     }
 
@@ -5617,4 +5618,91 @@ public class CSS3ParserTest extends AbstractCSSParserTest {
 //        final CSSRule rule = rules.getRules().get(0);
 //        assertEquals("h1 { color: red; height: 20px }", rule.getCssText());
 //    }
+
+    /**
+     * A missing closing bracket is added at the end.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorNotClosedAttribute() throws Exception {
+        assertEquals("*[abc]", parseSelectors("[abc", 0, 0, 0).toString());
+        assertEquals("*[abc]", parseSelectors("[abc ", 0, 0, 0).toString());
+        assertEquals("p[abc]", parseSelectors("p[abc", 0, 0, 0).toString());
+        assertEquals("*[abc=\"x\"]", parseSelectors("[abc=x", 0, 0, 0).toString());
+        assertEquals("*[abc~=\"x\"]", parseSelectors("[abc~=x", 0, 0, 0).toString());
+        assertEquals("*[abc=\"x\" i]", parseSelectors("[abc='x' i", 0, 0, 0).toString());
+    }
+
+    /**
+     * An open string is closed at the end.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorNotClosedString() throws Exception {
+        assertEquals("*[abc=\"x\"]", parseSelectors("[abc='x", 0, 0, 0).toString());
+        assertEquals("*[abc=\"x y\"]", parseSelectors("[abc=\"x y", 0, 0, 0).toString());
+        assertEquals("*[abc=\"x\"]", parseSelectors("[abc='x\\", 0, 0, 0).toString());
+        assertEquals("*[abc=\"](\"]", parseSelectors("[abc='](", 0, 0, 0).toString());
+    }
+
+    /**
+     * All open brackets are closed at the end.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorNotClosedFunction() throws Exception {
+        assertEquals("p:not(*.c)", parseSelectors("p:not(.c", 0, 0, 0).toString());
+        assertEquals("p:not(*[abc])", parseSelectors("p:not([abc", 0, 0, 0).toString());
+        assertEquals("p:not(*[abc])", parseSelectors("p:not([abc]", 0, 0, 0).toString());
+        assertEquals("p:not(*:is(*.c))", parseSelectors("p:not(:is(.c", 0, 0, 0).toString());
+        assertEquals("p:nth-child(2n+1)", parseSelectors("p:nth-child(2n+1", 0, 0, 0).toString());
+        assertEquals("p:lang(en)", parseSelectors("p:lang(en", 0, 0, 0).toString());
+    }
+
+    /**
+     * An open comment is closed at the end.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorNotClosedComment() throws Exception {
+        assertEquals("p", parseSelectors("p/* x", 0, 0, 0).toString());
+        assertEquals("p", parseSelectors("p/* [(", 0, 0, 0).toString());
+        assertEquals("*[abc]", parseSelectors("[abc/* x", 0, 0, 0).toString());
+    }
+
+    /**
+     * Brackets inside of strings, comments, and escapes are ignored.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorClosed() throws Exception {
+        assertEquals("*[abc=\"[\"]", parseSelectors("[abc=\"[\"]", 0, 0, 0).toString());
+        assertEquals("*[abc=\"'(\"]", parseSelectors("[abc='\\'(']", 0, 0, 0).toString());
+        assertEquals("p", parseSelectors("p/* ( */", 0, 0, 0).toString());
+        assertEquals("p.a\\(b", parseSelectors("p.a\\(b", 0, 0, 0).toString());
+    }
+
+    /**
+     * Closing the open parts does not make an invalid selector valid.
+     *
+     * @throws Exception if any error occurs
+     */
+    @Test
+    public void selectorNotClosedInvalid() throws Exception {
+        assertNull(parseSelectors("[", 1, 0, 0));
+        assertNull(parseSelectors("[abc=", 1, 0, 0));
+        assertNull(parseSelectors("[abc=x y", 1, 0, 0));
+        assertNull(parseSelectors("[abc=x, p", 1, 0, 0));
+        assertNull(parseSelectors("[abc]]", 1, 0, 0));
+        assertNull(parseSelectors("p)", 1, 0, 0));
+        assertNull(parseSelectors("p:not(", 1, 0, 0));
+        assertNull(parseSelectors("p:not([abc)", 1, 0, 0));
+        assertNull(parseSelectors("[abc='x\n", 1, 0, 0));
+        assertNull(parseSelectors("/* x", 1, 0, 0));
+    }
 }

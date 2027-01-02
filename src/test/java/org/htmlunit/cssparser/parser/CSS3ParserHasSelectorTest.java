@@ -223,7 +223,7 @@ public class CSS3ParserHasSelectorTest extends AbstractCSSParserTest {
         parseSelectors("section:has( )", 1, 0, 0);
         parseSelectors("article:has(,)", 1, 0, 0);
 
-        parseSelectors(":has(h1", 1, 0, 0);
+        parseSelectors(":has(h1", 0, 0, 0); // valid, closed at the end
         parseSelectors(":has h1, h2)", 1, 0, 0);
         parseSelectors("has(h1, h2)", 1, 0, 0);
         parseSelectors(":has[h1, h2]", 1, 0, 0);
